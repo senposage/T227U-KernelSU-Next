@@ -47,6 +47,50 @@ struct pll_ctrl_t *id_to_pll_ctrl(enum mt_cpu_dvfs_pll_id id)
 	return (id < NR_MT_PLL) ? &pll_ctrl[id] : NULL;
 }
 
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+static struct cpufreq_frequency_table mt6765_factory_table[2][NR_FREQ + 1];
+
+unsigned int mt6765_sspm_eem_opp(unsigned int id, unsigned int row, bool volt)
+{
+	struct mt_cpu_dvfs *p = id_to_cpu_dvfs(id);
+	const struct mt_cpu_freq_info *opp;
+
+	if (!p || !p->opp_tbl || row >= NR_FREQ)
+		return 0;
+
+	opp = opp_tbls[id][p->cpu_level].opp_tbl +
+		mt6765_sspm_oc_count(id, p->cpu_level) + row;
+	return volt ? opp->cpufreq_volt : opp->cpufreq_khz;
+}
+
+/* PVT is initialized before the CPUFreq platform driver probes. */
+void mt6765_sspm_get_oc_opp(unsigned int id, unsigned int level,
+				unsigned int slot, unsigned int *row)
+{
+	const struct mt_cpu_freq_info *opp = &opp_tbls[id][level].opp_tbl[slot];
+	const struct mt_cpu_freq_method *method =
+		&opp_tbls_m[id][level].opp_tbl_m[slot];
+	struct mt_cpu_dvfs *p = id_to_cpu_dvfs(id);
+	struct buck_ctrl_t *buck = id_to_buck_ctrl(p->Vproc_buck_id);
+
+	row[0] = opp->cpufreq_khz / 1000;
+	row[1] = buck->buck_ops->transfer2pmicval(opp->cpufreq_volt);
+	row[2] = method->pos_div;
+	row[3] = method->clk_div;
+}
+
+/* The caller holds the parameter mutex; PPM caps take precedence. */
+void mt6765_sspm_apply_limits(struct mt_cpu_dvfs *p)
+{
+	int limit = max(p->idx_opp_thermal_limit, p->idx_opp_user_limit);
+	int base = max(limit, min(p->idx_opp_thermal_base, p->idx_opp_user_base));
+
+	WRITE_ONCE(p->idx_opp_ppm_limit, limit);
+	WRITE_ONCE(p->idx_opp_ppm_base, base);
+	cpuhvfs_set_min_max(p->id, base, limit);
+}
+#endif
+
 static unsigned int _calc_new_opp_idx(struct mt_cpu_dvfs *p, int new_opp_idx);
 static unsigned int _calc_new_opp_idx_no_base(struct mt_cpu_dvfs *p,
 	int new_opp_idx);
@@ -940,6 +984,15 @@ void _mt_cpufreq_dvfs_request_wrapper(struct mt_cpu_dvfs *p, int new_opp_idx,
 		volt_tbl = (unsigned int **)data;
 		vproc_p = id_to_buck_ctrl(p->Vproc_buck_id);
 
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+		for (i = 0; i < p->nr_opp_tbl; i++) {
+			int row = mt6765_sspm_factory_row(p->id, p->cpu_level, i);
+
+			if (row >= 0 && (*volt_tbl)[row])
+				p->opp_tbl[i].cpufreq_volt =
+					vproc_p->buck_ops->transfer2volt((*volt_tbl)[row]);
+		}
+#else
 		/* Preserve OC voltages and update only factory OPPs. */
 		{
 			unsigned int table_offset = 0;
@@ -953,6 +1006,7 @@ void _mt_cpufreq_dvfs_request_wrapper(struct mt_cpu_dvfs *p, int new_opp_idx,
 				p->opp_tbl[i + table_offset].cpufreq_volt =
 					vproc_p->buck_ops->transfer2volt((*volt_tbl)[i]);
 		}
+#endif
 
 #ifndef CONFIG_HYBRID_CPU_DVFS
 		for_each_cpu_dvfs_only(i, pp) {
@@ -1113,7 +1167,45 @@ static void ppm_limit_callback(struct ppm_client_req req)
 	struct ppm_client_req *ppm = (struct ppm_client_req *)&req;
 	unsigned int i;
 
-#ifdef CONFIG_HYBRID_CPU_DVFS
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+	unsigned long flags;
+
+	cpufreq_para_lock(flags);
+	for (i = 0; i < min_t(unsigned int, ppm->cluster_num, 2); i++) {
+		const struct ppm_client_limit *request = &ppm->cpu_limit[i];
+		struct mt_cpu_dvfs *p = id_to_cpu_dvfs(i);
+		unsigned int lower, upper;
+		int base, limit;
+
+		if (!p->opp_tbl)
+			continue;
+		base = request->has_advise_freq ? request->advise_cpufreq_idx :
+			request->min_cpufreq_idx;
+		limit = request->has_advise_freq ? request->advise_cpufreq_idx :
+			request->max_cpufreq_idx;
+		base = clamp(base, 0, NR_FREQ - 1);
+		limit = clamp(limit, 0, NR_FREQ - 1);
+		lower = mt6765_factory_table[i][base].frequency;
+		upper = mt6765_factory_table[i][limit].frequency;
+
+		p->idx_opp_thermal_base = _search_available_freq_idx(p, lower,
+							   CPUFREQ_RELATION_L);
+		/*
+		 * The default PPM bounds describe the full factory range.
+		 * Explicit truncation or a fixed OPP still limits overclocking.
+		 */
+		if (limit || base != NR_FREQ - 1 || request->has_advise_freq ||
+		    ppm->is_ptp_policy_activate)
+			p->idx_opp_thermal_limit =
+				_search_available_freq_idx(p, upper, CPUFREQ_RELATION_H);
+		else
+			p->idx_opp_thermal_limit = 0;
+		mt6765_sspm_apply_limits(p);
+		if (p->mt_policy)
+			schedule_work(&p->mt_policy->update);
+	}
+	cpufreq_para_unlock(flags);
+#elif defined(CONFIG_HYBRID_CPU_DVFS)
 	for (i = 0; i < ppm->cluster_num; i++) {
 		if (ppm->cpu_limit[i].has_advise_freq)
 			cpuhvfs_set_min_max(i,
@@ -1209,8 +1301,18 @@ static int _mt_cpufreq_verify(struct cpufreq_policy *policy)
 	if (!p)
 		return -EINVAL;
 
-	ret = cpufreq_frequency_table_verify(policy, p->freq_tbl_for_cpufreq);
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+	{
+		unsigned long flags;
 
+		cpufreq_para_lock(flags);
+		cpufreq_verify_within_limits(policy,
+			cpu_dvfs_get_freq_by_idx(p, p->idx_opp_ppm_base),
+			cpu_dvfs_get_freq_by_idx(p, p->idx_opp_ppm_limit));
+		cpufreq_para_unlock(flags);
+	}
+#endif
+	ret = cpufreq_frequency_table_verify(policy, p->freq_tbl_for_cpufreq);
 	return ret;
 }
 
@@ -1297,8 +1399,14 @@ static int _mt_cpufreq_init(struct cpufreq_policy *policy)
 
 		/* use cur phy freq is better */
 		policy->cur = cpu_dvfs_get_cur_freq(p);
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+		/* Seed the generic requested ceiling. The first verify()
+		 * clamps the effective ceiling to the stock boot bound. */
+		policy->max = cpu_dvfs_get_max_freq(p);
+#else
 		policy->max = cpu_dvfs_get_freq_by_idx(p,
 				p->idx_opp_ppm_limit);
+#endif
 		policy->min = cpu_dvfs_get_freq_by_idx(p,
 				p->idx_opp_ppm_base);
 		p->mt_policy = policy;
@@ -1712,9 +1820,14 @@ static int _mt_cpufreq_pdrv_probe(struct platform_device *pdev)
 		/* lv should be sync with DVFS_TABLE_TYPE_SB */
 		if (j != MT_CPU_DVFS_CCI)
 #endif
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+			mt_ppm_set_dvfs_table(p->cpu_id,
+				mt6765_factory_table[j], NR_FREQ, lv);
+#else
 			mt_ppm_set_dvfs_table(p->cpu_id,
 				p->freq_tbl_for_cpufreq,
 				p->nr_opp_tbl, lv);
+#endif
 	}
 
 	mt_ppm_register_client(PPM_CLIENT_DVFS, &ppm_limit_callback);
@@ -1790,6 +1903,46 @@ static int __init _mt_cpufreq_tbl_init(void)
 	for_each_cpu_dvfs(j, p) {
 		opp_tbl_info = &opp_tbls[j][lv];
 
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+		if (!p->freq_tbl_for_cpufreq) {
+			unsigned int oc_count = mt6765_sspm_oc_count(j, lv);
+
+			table = kcalloc(NR_FREQ + 1, sizeof(*table), GFP_KERNEL);
+			if (!table)
+				return -ENOMEM;
+			p->opp_tbl = kcalloc(NR_FREQ, sizeof(*p->opp_tbl), GFP_KERNEL);
+			if (!p->opp_tbl) {
+				kfree(table);
+				return -ENOMEM;
+			}
+
+			for (i = 0; i < NR_FREQ; i++) {
+				int row = mt6765_sspm_factory_row(j, lv, i);
+				int source = row < 0 ? i : oc_count + row;
+
+				p->opp_tbl[i] = opp_tbl_info->opp_tbl[source];
+				table[i].driver_data = i;
+				table[i].frequency = p->opp_tbl[i].cpufreq_khz;
+				if (j < ARRAY_SIZE(mt6765_factory_table)) {
+					mt6765_factory_table[j][i].driver_data = i;
+					mt6765_factory_table[j][i].frequency =
+						opp_tbl_info->opp_tbl[oc_count + i].cpufreq_khz;
+				}
+			}
+			table[NR_FREQ].frequency = CPUFREQ_TABLE_END;
+			if (j < ARRAY_SIZE(mt6765_factory_table))
+				mt6765_factory_table[j][NR_FREQ].frequency = CPUFREQ_TABLE_END;
+
+			p->cpu_level = lv;
+			p->nr_opp_tbl = NR_FREQ;
+			p->idx_opp_user_limit = oc_count;
+			p->idx_opp_ppm_limit = oc_count;
+			p->idx_opp_user_base = NR_FREQ - 1;
+			p->idx_opp_thermal_base = NR_FREQ - 1;
+			p->idx_opp_ppm_base = NR_FREQ - 1;
+			p->freq_tbl_for_cpufreq = table;
+		}
+#else
 		if (!p->freq_tbl_for_cpufreq) {
 			table = kzalloc(
 			(opp_tbl_info->size + 1) * sizeof(*table), GFP_KERNEL);
@@ -1818,6 +1971,7 @@ static int __init _mt_cpufreq_tbl_init(void)
 #endif
 			p->freq_tbl_for_cpufreq = table;
 		}
+#endif
 	}
 	return 0;
 }

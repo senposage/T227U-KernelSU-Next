@@ -38,8 +38,12 @@ published on the [Releases](../../releases) page.
 - KernelSU-Next integration.
 - CPU frequency statistics for frequency residency/uptime reporting.
 - CPU OC OPPs, opt-in through Kernel Adiutor:
-  - performance cluster: 2550 and 2600 MHz;
+  - performance cluster: 2600 MHz;
   - efficiency cluster: 1900, 2000, 2100, 2200, and 2300 MHz.
+  - The C65 CPU table fits the sixteen hardware slots per cluster. It
+    retains the 900 and 400 MHz idle steps and starts with ceilings of
+    2501 and 1800 MHz. Each cluster has its own requested minimum and
+    maximum. PPM thermal and power limits still constrain both.
 - Segment-3 GPU OC OPPs at 700, 725, 750, 775, 800, and 825 MHz.
   The GPU starts at the stock 680 MHz ceiling. Higher bins are selectable
   through Kernel Adiutor and request the highest shared VCORE DVFS step.

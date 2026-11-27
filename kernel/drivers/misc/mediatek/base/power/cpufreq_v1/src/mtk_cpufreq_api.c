@@ -9,11 +9,22 @@
 #include <trace/events/power.h>
 
 #if defined(CONFIG_MACH_MT6765)
-int mt_cpufreq_eem_opp_offset(unsigned int cluster_id)
+unsigned int mt_cpufreq_eem_freq(unsigned int id, unsigned int row)
 {
-	struct mt_cpu_dvfs *p = id_to_cpu_dvfs(cluster_id);
+#ifdef CONFIG_HYBRID_CPU_DVFS
+	return mt6765_sspm_eem_opp(id, row, false);
+#else
+	return mt_cpufreq_get_freq_by_idx(id, row);
+#endif
+}
 
-	return p ? cpu_dvfs_factory_offset(p) : 0;
+unsigned int mt_cpufreq_eem_volt(unsigned int id, unsigned int row)
+{
+#ifdef CONFIG_HYBRID_CPU_DVFS
+	return mt6765_sspm_eem_opp(id, row, true);
+#else
+	return mt_cpufreq_get_volt_by_idx(id, row);
+#endif
 }
 #endif
 
