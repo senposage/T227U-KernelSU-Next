@@ -748,3 +748,23 @@ it was tested here.
   the table. Kernel code and build outputs were not changed.
   Raw captures are `reflex-pll-ab-20261127.log` and
   `reflex-sspm-floor-trace-20261127.log` in the Windows workspace.
+
+## 2026-11-27 CPU peak verification on SM-T227U build #56
+
+- Build #56 booted. Both CPU policy minimums matched the genuine
+  idle bins at 900 and 400 MHz. The requested proc caps were
+  2600 and 2300 MHz, but the effective Linux caps initially read
+  2501 and 1800 MHz.
+- A short paired, CPU-pinned load with temporarily raised Linux
+  caps showed Linux reporting both peaks while direct PLL reads
+  showed 1300 MHz big and 1799 MHz little.
+- A separate test pinned each policy briefly to its requested peak
+  using the driver endpoints. The SSPM limit and WFI requests and
+  current-index fields all reported slot zero on both clusters.
+  This produced the same PLL readbacks, corroborated by hardware
+  performance counters at 1299 and 1799 million cycles per second.
+  Both advertised peaks therefore failed the hardware clock test.
+- Restored the requested 900 and 400 MHz floors and the original
+  effective caps. Raw runs are in the Windows workspace under
+  `reflex-peaks*56-*.log`. The SSPM result needs review before
+  another kernel build.
