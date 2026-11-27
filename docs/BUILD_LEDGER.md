@@ -1552,3 +1552,21 @@ Build #55 was an intermediate compile checkpoint, logged at
   Manager 33457. Companion KA build 273 is `E:/KA-CPU.apk`, source
   `e547e0a`. Runtime validation of both governor bounds and peak
   clocks is pending a flash.
+
+## 2026-11-27 · SM-T227U AP-controlled CPU DVFS #58
+
+- Source `a5b9dc48b`. Build #57 was the AP-path compile checkpoint.
+  Logs are `/home/legit-su/t227u-20261127-ap-dvfs-build.log`
+  and `/home/legit-su/t227u-20261127-ap-dvfs-final.log` respectively.
+- SSPM on #56 acknowledged the requested rows while physical clock
+  readings disagreed. #58 uses the vendor AP CPU transition path for
+  both governors and checks regulator errors and actual PLL lock
+  before lowering voltage. The OPPs, factory/EEM references, PPM
+  envelope, boot ceilings, and KA interfaces carry forward.
+- Host checks verified governor calls to the AP path, 16-slot bounds,
+  and valid divider-one DDS values for both peaks. All 203 CRC
+  overlays and independent imports from seven vendor modules passed.
+- `E:/T227U-AP.zip` SHA-256
+  `7d252107ce10985ec45bfeab2f205a4f9333dc0fc7aea107b6f6adcbc8a70aaa`.
+  The ZIP retains the previous DTB and verified Manager 33457.
+  Boot, physical peaks and suspend/resume await tablet testing.
