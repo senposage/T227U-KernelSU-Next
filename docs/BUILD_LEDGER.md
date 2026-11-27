@@ -1570,3 +1570,29 @@ FM reception is outside the supported feature list for this device.
   Image SHA-256
   `337ce7e505cd4b288630579d8a4e6d65879a06d6d60fc9d310bedcb3c73cb8ce`.
   SM-T225 hardware boot, Wi-Fi, Bluetooth and LTE are pending.
+
+## 2026-11-27 · SM-T225 SSPM CPU bounds #2
+
+SM-T225 source 210656280. Build command and warnings are recorded in
+`/home/legit-su/t225-20261127-sspm-final.log`.
+
+- The C65 mapping uses sixteen physical SSPM slots per cluster. It
+  keeps the 900 and 400 MHz idle steps and 2501 and 1800 MHz boot
+  ceilings. The opt-in caps are 2600 and 2300 MHz. The big cluster
+  drops 2550 and the factory 1944 MHz step. The little cluster keeps
+  all five OC steps and omits factory steps 1682, 1491, 1314, 1050
+  and 542 MHz. C65T keeps the factory clock table.
+- PPM and EEM continue to work with the sixteen factory reference
+  rows. The governor and runtime controls use the compact hardware
+  table. The floor and ceiling remain subject to translated PPM
+  constraints and firmware residency telemetry leaves them intact.
+- The host projection test checked both tables, opt-in limits,
+  boot limits and thermal override of a conflicting floor. The
+  config SHA-256 remained
+  `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+- CRC verification passed for 523 expected CRCs, including 42 WMT peer-module exports.
+- `E:/T225-DVFS.zip` SHA-256 `dc160a7c93546b1fb43fc1b698f2b7f9039d5b4affa3a1aa680a5fc161219752`. The recovery repack passed.
+  AnyKernel payload checks preserved the DTB and single KernelSU
+  Manager 33457. Companion KA build 273 is `E:/KA-CPU.apk`, source
+  `e547e0a`. Runtime validation of both governor bounds and peak
+  clocks is pending a flash.
