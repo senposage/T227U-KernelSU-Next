@@ -715,3 +715,36 @@ it was tested here.
   t227u-asphalt-rails-20261127-162931.log (early first run),
   t227u-asphalt-live-20261127-163018.log (first load),
   and t227u-asphalt-zram-20261127-163343.log (retry).
+
+## 2026-11-27 Reflex and SSPM CPU policy floors on build #54
+
+- Live SM-T227U identified itself as build #54. KA's little-cluster
+  driver floor read 400 MHz. The big cluster has no separate procfs
+  user-floor setter. Linux reported 2550 MHz and 1900 MHz as the
+  effective policy minimums for the big and little clusters.
+- An isolated `power/cpu_frequency_limits` trace caught
+  `ipi_cpu_dvfs_rt` writing both raised floors about every 20 ms.
+  PPM simultaneously reported final base indexes 17 and 20
+  (900 MHz and 400 MHz). The vendor IPI log format has a four-bit
+  base field, so those values arrive as indexes 1 and 4, which
+  exactly match the raised floors in the expanded tables. The
+  receiver copies those indexes into both the DVFS state and
+  Linux cpufreq policy. This code was already in the source
+  before the Reflex port.
+- Scoped sysfs bounds writes were accepted and overwritten. Restored
+  the original sysfs modes, Reflex governor, rate limits and weight.
+  The little-cluster driver floor remained 400 MHz.
+- In a schedutil/Reflex/Reflex/schedutil run with the broken bounds
+  held constant, the hardware PLL read 2382 MHz on the big cluster
+  in all 288 samples. The little-cluster PLL averaged 1418 MHz on
+  schedutil and 1650 MHz on Reflex during 48 idle samples per governor.
+  During paired 80 ms bursts it averaged 1418 MHz and 1617 MHz
+  respectively (96 samples per governor). The governor comparison
+  still includes the faulty shared policy and is not a clean
+  characterization of Reflex at the stock bounds.
+- Any code fix needs to keep full-width policy bounds in the
+  application processor, preserve the firmware packet layout and
+  thermal limits, and validate the actual PLL against both ends of
+  the table. Kernel code and build outputs were not changed.
+  Raw captures are `reflex-pll-ab-20261127.log` and
+  `reflex-sspm-floor-trace-20261127.log` in the Windows workspace.
