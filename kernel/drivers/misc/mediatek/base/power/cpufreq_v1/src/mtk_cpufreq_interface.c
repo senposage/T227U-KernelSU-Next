@@ -207,7 +207,7 @@ static ssize_t cpufreq_oppidx_proc_write(struct file *file,
 
 static int mt6765_oc_opp_count(const struct mt_cpu_dvfs *p)
 {
-#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+#if defined(CONFIG_MACH_MT6765)
 	return mt6765_sspm_oc_count(p->id, p->cpu_level);
 #else
 	if (p->nr_opp_tbl <= NR_FREQ)
@@ -266,8 +266,8 @@ static ssize_t cpufreq_oc_max_freq_proc_write(struct file *file,
 
 	cpufreq_para_lock(flags);
 	p->idx_opp_user_limit = target;
-#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
-	mt6765_sspm_apply_limits(p);
+#if defined(CONFIG_MACH_MT6765)
+	mt6765_update_opp_limits(p);
 	cpufreq_para_unlock(flags);
 	cpufreq_update_policy(p->cpu_id);
 #else
@@ -320,8 +320,8 @@ static ssize_t cpufreq_oc_min_freq_proc_write(struct file *file,
 
 	cpufreq_para_lock(flags);
 	p->idx_opp_user_base = target;
-#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
-	mt6765_sspm_apply_limits(p);
+#if defined(CONFIG_MACH_MT6765)
+	mt6765_update_opp_limits(p);
 	cpufreq_para_unlock(flags);
 	cpufreq_update_policy(p->cpu_id);
 #else
@@ -391,6 +391,9 @@ static ssize_t cpufreq_oc_opp_voltage_proc_write(struct file *file,
 	mt6765_sspm_set_oc_voltage(p, i);
 #endif
 	cpufreq_para_unlock(flags);
+#if defined(CONFIG_MACH_MT6765) && !defined(CONFIG_HYBRID_CPU_DVFS)
+	mt6765_refresh_opp_voltage(p, i);
+#endif
 
 	return count;
 }

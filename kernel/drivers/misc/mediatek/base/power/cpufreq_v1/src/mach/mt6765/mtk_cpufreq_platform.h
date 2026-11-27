@@ -8,14 +8,13 @@
 
 #include "mtk_cpufreq_internal.h"
 
-#ifdef CONFIG_MTK_TINYSYS_SSPM_SUPPORT
-#define CONFIG_HYBRID_CPU_DVFS	1
-#define PPM_AP_SIDE	1
-#define EEM_AP_SIDE	1
-/* #define CPU_DVFS_NOT_READY	1*/
-/* #define DRCC_SUPPORT 1*/
-#else
-#define CPU_DVFS_NOT_READY	1 /* for bring up, remove for MP */
+/*
+ * Keep SSPM for the rest of the SoC, but use the vendor AP DVFS path
+ * for the CPU PLLs. The MT6765 firmware can acknowledge an OC row
+ * without programming its frequency.
+ */
+#ifndef CONFIG_MTK_TINYSYS_SSPM_SUPPORT
+#define CPU_DVFS_NOT_READY	1
 #endif
 
 #define SINGLE_CLUSTER 1
@@ -59,12 +58,13 @@
 #define DVFS_LOG_NUM		150
 #define ENTRY_EACH_LOG		5
 
-#ifdef CONFIG_HYBRID_CPU_DVFS
 #include "mtk_cpufreq_sspm_opp.h"
 unsigned int mt6765_sspm_eem_opp(unsigned int id, unsigned int row, bool volt);
+void mt6765_update_opp_limits(struct mt_cpu_dvfs *p);
+void mt6765_refresh_opp_voltage(struct mt_cpu_dvfs *p, int slot);
+#ifdef CONFIG_HYBRID_CPU_DVFS
 void mt6765_sspm_get_oc_opp(unsigned int id, unsigned int level,
 				unsigned int slot, unsigned int *row);
-void mt6765_sspm_apply_limits(struct mt_cpu_dvfs *p);
 void mt6765_sspm_set_oc_voltage(struct mt_cpu_dvfs *p, int slot);
 #endif
 
