@@ -1021,7 +1021,6 @@ OPP_TBL(CCI, C65T, 2, CCI); /* opp_tbl_CCI_e2_0 */
  * factory entries intact and prepend manually controlled OC slots. */
 static struct mt_cpu_freq_info opp_tbl_L_e3_0[] = {
 	OP(2600000, MT6765_L_OC_VOLT),
-	OP(2550000, MT6765_L_OC_VOLT),
 	OP(CPU_DVFS_FREQ0_L_C65, CPU_DVFS_VOLT0_VPROC_L_C65),
 	OP(CPU_DVFS_FREQ1_L_C65, CPU_DVFS_VOLT1_VPROC_L_C65),
 	OP(CPU_DVFS_FREQ2_L_C65, CPU_DVFS_VOLT2_VPROC_L_C65),
@@ -1337,7 +1336,6 @@ static struct mt_cpu_freq_method opp_tbl_method_CCI_C65T[] = {
 /* C65 */
 static struct mt_cpu_freq_method opp_tbl_method_L_C65[] = {
 	/* POS,	CLK */
-	FP(1,	1),
 	FP(1,	1),
 	FP(1,	1),
 	FP(1,	1),
