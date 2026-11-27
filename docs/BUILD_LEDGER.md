@@ -1523,3 +1523,32 @@ FM reception is outside the supported feature list for this device.
   e49376caca08d9fe22429aca4a8e0360a87433dcf1ceb3ca76edce882041c992.
   One Manager APK and existing r9 ramdisk handling. Device
   status: **untested**.
+
+## 2026-11-27 · SM-T227U SSPM CPU bounds #56
+
+SM-T227U source 8e3022177. Build command and warnings are recorded in
+`/home/legit-su/t227u-20261127-sspm-final.log`.
+
+Build #55 was an intermediate compile checkpoint, logged at
+`/home/legit-su/t227u-20261127-sspm-build.log`.
+
+- The C65 mapping uses sixteen physical SSPM slots per cluster. It
+  keeps the 900 and 400 MHz idle steps and 2501 and 1800 MHz boot
+  ceilings. The opt-in caps are 2600 and 2300 MHz. The big cluster
+  drops 2550 and the factory 1944 MHz step. The little cluster keeps
+  all five OC steps and omits factory steps 1682, 1491, 1314, 1050
+  and 542 MHz. C65T keeps the factory clock table.
+- PPM and EEM continue to work with the sixteen factory reference
+  rows. The governor and runtime controls use the compact hardware
+  table. The floor and ceiling remain subject to translated PPM
+  constraints and firmware residency telemetry leaves them intact.
+- The host projection test checked both tables, opt-in limits,
+  boot limits and thermal override of a conflicting floor. The
+  config SHA-256 remained
+  `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+- CRC verification passed for 203 vendor CRC overlays and seven independent module import checks.
+- `E:/T227U-DVFS.zip` SHA-256 `c14e27f82ba2ad065b91549175c8b8ccac89af35686104d1ca5a454da753ca7e`. The recovery repack passed.
+  AnyKernel payload checks preserved the DTB and single KernelSU
+  Manager 33457. Companion KA build 273 is `E:/KA-CPU.apk`, source
+  `e547e0a`. Runtime validation of both governor bounds and peak
+  clocks is pending a flash.
