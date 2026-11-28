@@ -335,3 +335,36 @@ was available in recovery.
 Raw files, including recovery.log, recovery-dmesg.log, last_kmsg.log
 and gsr1-mount.log, are saved at:
 /mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-20261128T193721
+
+### 2026-11-28 retry and executable mount diagnosis
+
+The user re-enabled grabbag_gsr1 for a second boot. The new mount
+log reported a valid payload checksum and a bind visible to init.
+TWRP confirmed the payload still had mode 0755, root:shell ownership,
+and the surfaceflinger_exec label. The /proc/last_kmsg capture still
+contained only the LK trace. Pstore was mounted and empty, and no
+new native tombstone recorded the failed start.
+
+A scratch bind of the identical payload on the tablet retained
+rw,nosuid,nodev,noatime on its F2FS backing mount. The probe used a
+temporary file under /tmp and removed it. A read-only, no-journal
+replay mount of the vendor partition independently showed nosuid
+on Android's /data in both fstab.mt6765 and fstab.mt8768. The Linux
+4.19 bind path copies the source mount flags. This explains why the
+module can successfully create its bind and still leave a service
+executable on a nosuid mount.
+
+The exact reference GSI's platform policy transitions init to the
+surfaceflinger domain through the surfaceflinger_exec label. No
+init-to-surfaceflinger process2 nosuid_transition grant was found
+in its platform policy, the vendor policy files checked in recovery,
+or active module rule files. The shipped kernel's exec hook falls
+back to the init domain if the intended transition is disallowed on
+a nosuid mount, then checks execute_no_trans on the executable.
+Android reported Enforcing on the earlier rollback. This is the
+leading explanation for the startup stall. The original boot's
+live exec error did not survive in the recovered logs.
+
+The user disabled the module after the retry. The recovery evidence
+and rollback captures are saved in the Windows workspace at
+/mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-retry-20261128T194743
