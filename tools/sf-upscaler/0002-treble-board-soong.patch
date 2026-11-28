@@ -1,0 +1,21 @@
+From 9bc37595582fb3d91a650a7e572b15581e072aa7 Mon Sep 17 00:00:00 2001
+From: GrabBag build <grabbag-build@localhost>
+Date: Sat, 28 Nov 2026 14:27:34 -0500
+Subject: [PATCH] Import default Lineage graphics variables for native build
+
+Change-Id: I29057da97a2ccbf8e826b832b575b0afe9ea3077
+---
+ board-base.mk | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/board-base.mk b/board-base.mk
+index 9d1d45e..2d3531f 100644
+--- a/board-base.mk
++++ b/board-base.mk
+@@ -14,3 +14,6 @@ BOARD_ROOT_EXTRA_SYMLINKS := $(filter-out $(BOARD_ROOT_EXTRA_SYMLINKS),/mnt/vend
+ BOARD_EXT4_SHARE_DUP_BLOCKS := true
+
+ TARGET_NO_KERNEL_OVERRIDE := true
++
++# Import the default Lineage graphics feature configuration for the native build.
++include vendor/lineage/config/BoardConfigSoong.mk

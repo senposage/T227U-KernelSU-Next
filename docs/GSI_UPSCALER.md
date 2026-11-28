@@ -266,3 +266,48 @@ The pinned Clang host harness passed the rotated 1139 by 680 to
 and HDR content. This used the real geometry headers and mock layer
 and buffer inputs. It complements the PowerVR readback, ahead of the
 live HWC composition check.
+
+### 2026-11-28 local test package
+
+The selective SurfaceFlinger build completed with 359 of 359 actions
+on the final retry and installed the executable at
+/home/legit-su/t227u-sf-build/out/soong/target/product/tdgsi_arm64_ab/system/bin/surfaceflinger.
+No kernel or GSI image target was built. The project selection and
+revisions are in the WSL workspace at validation/sf-pinned-checkout.tsv.
+
+The first native pass required additional Rust sources, the pinned
+Clang CFI blocklist, and four original PowerManager parcelable AIDL
+imports. The [Treble board patch](../tools/sf-upscaler/0002-treble-board-soong.patch)
+includes the existing Lineage Soong defaults. Its gralloc usage mask
+resolves to the vendor configuration's default zero. The companion
+TrebleDroid HWC interface patch adds the vendor800 command used by
+SurfaceFlinger's Samsung FOD path. It is in hardware/interfaces
+commit 6db8d22876452b705825e43d0a99134f727a130a. No replacement
+shared library is included in the ZIP.
+
+- Native source commit 4d73ab761cbe54cf803809e0bad4a0782de83949
+- Executable build ID f22bcb9afe927d8fcc3c4d92d92c4516
+- Executable SHA-256 31965ddb03206947633e13422882140d021303c9d4220a82a24780ee91d87839
+- E:/T227-GSR1.zip SHA-256 6e3793daf666d0bf8dee568e4a54d37a913f96382fdb6cb5dacbb17a76a5dc54
+
+The signed June 14 GSI copy contains an executable byte-for-byte
+identical to the one pulled from the tablet. The
+[ELF check](../tools/sf-upscaler/check-surfaceflinger-elf.py) confirmed
+AArch64, Android's linker64, all 46 stock dependencies, and resolution
+of all strong imports from the reference library closure. The new
+strong import is dprintf@LIBC, which resolves in the reference runtime
+APEX. The archive passed extraction, payload hash, and byte comparison.
+The binary includes the runtime mode command and the built-in shader.
+[Reference GSI image](https://sourceforge.net/projects/andyyan-gsi/files/lineage-21-pre-qpr2-td/History/lineage-21.0-20260614-UNOFFICIAL-arm64_bgN-signed.img.gz/download)
+
+The local ZIP is a KernelSU module. Its
+[boot script](../tools/sf-upscaler/ksu/post-fs-data.sh) checks the model,
+build fingerprint, and hashes before bind-mounting the executable.
+It uses the SurfaceFlinger SELinux context and skips the mount if the
+service is already running. The archive does not modify the GSI image.
+The mode defaults to Off. Root can invoke
+dumpsys SurfaceFlinger --grabbag-upscaler with status, gsr1, or off.
+Verify the Off boot and service executable first, then confirm the
+active mode, the eligible output layer's useGsr1 flag, and the HWC
+transition on a scaled game. The tablet was disconnected at packaging
+time. The module has not been installed or boot-tested.
