@@ -1636,3 +1636,38 @@ SM-T225 source 210656280. Build command and warnings are recorded in
   and version were verified. Live app testing was on the T227U.
 - No SM-T225 was attached. SM-T225 boot, Wi-Fi, Bluetooth, LTE,
   and effective CPU frequency constraints need tester checks.
+
+## 2026-11-28 · SM-T225 installer correction for build #3
+
+- Installer source `f61f7aa5d`. The tester's recovery log confirmed
+  SM-T225 and T225XXSBEYE4. Old `T225-3.zip` unpacked boot and
+  reached the Magisk restore path based on the backup marker. The
+  attempted `.backup/init.xz` open failed before the boot write or
+  vendor RamPlus change. The log did not establish that Magisk init
+  was active. The unquoted sideload check also emitted a warning
+  for the USB directory with spaces but extraction continued.
+- `anykernel/tools/restore-magisk.sh` distinguishes active Magisk
+  init from stale metadata beside stock init. It preserves stock
+  init and unrelated overlays. The active path stages and verifies
+  raw, compressed, and symlink backups and checks the SHA-1 before
+  using an external stock boot archive. Cleanup of existing Magisk
+  data stays after a successful boot write. The updater now quotes
+  the ZIP folder when testing for sideload.
+- Both model packages ran host recovery cases for clean stock,
+  stale marker, compressed, raw, symlink, and matching external
+  backup. Bad external hash and missing active backup left the
+  boot fixture and vendor fstab intact. A wrong-model T225 case
+  was rejected. The final updaters handled the tester's spaced USB
+  path and sideload path. Logs and test code are under
+  `/home/legit-su/t225-build-audit/init-fix.BsyWRl`.
+- `E:/T225-FIX.zip` SHA-256
+  `37388bd0dcd836ce18486e50a58275d5ddda1796c2ac5837c692b3dd2f86bb8b`.
+  Build #3 Image.gz, DTB, bundled Manager and kernel config were
+  reused byte-for-byte. Image.gz SHA-256
+  `717ffd0be32cd6217f23cb2d34efe9340cf86a67c4e170d64a8b31b65d391ba8`.
+  The model-specific CRC gate still passes all 523 checks. No
+  new kernel was compiled. KA 274 remains `E:/KA-T225.apk`.
+- Future packages must include the tracked helper at
+  `tools/restore-magisk.sh` beside `ak3-core.sh`. Host cases
+  passed. A retry on the tester's actual recovery and boot image
+  is pending.
