@@ -111,3 +111,13 @@ from the same initial temperatures would be needed to measure
 the effect of a budget change. The CPU peak clock mismatch
 also occurs before the thermal cap, so retain that diagnosis
 as a separate investigation.
+
+Android Game Mode per-app scaling was verified on the T227U GSI
+at 85% on Asphalt. KA 274 adds an adjustable per-app percentage.
+The native run did not record FPS. See the runtime ledger for
+the scaled present-timestamp capture. The user also supplied an
+MIT-licensed mobile FSR 1 variant that fuses the spatial upscale
+and sharpening. If evaluated, benchmark its shader cost and
+image quality against the existing hardware-composer resize on
+this Mali GPU before deciding on a compositor integration. The
+existing render scale path uses HWC composition.

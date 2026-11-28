@@ -840,3 +840,31 @@ it was tested here.
   clusters throughout the supplemental trace up to demo close.
   No additional cap step was observed in this short soak. The
   run does not establish a long-duration thermal equilibrium.
+
+### Build #60 Asphalt at 85% render scale
+
+- Android 14 Game Mode custom scaling applied to
+  `com.gameloft.android.ANMP.GloftA9HM` using
+  `cmd game set --downscale 0.85`. Initial state was Standard
+  mode with no intervention. No FPS override was installed.
+  After app restart, SurfaceFlinger showed a 1139 x 680
+  game buffer, composed by HWC to 1340 x 800. The backbuffer
+  contained 27.75% fewer pixels.
+- Using the game SurfaceView's present timestamps and dropping
+  duplicate entries from overlapping history windows, the
+  22:30:04–22:31:25 active gameplay window contained 2669
+  presented frames over 82.46 seconds (32.36 FPS). Median,
+  p95 and p99 intervals were 33.23, 49.88 and 99.73 ms.
+- In the same active window, 24 samples showed mean GED GPU
+  utilization of 84.7%, with the GPU at 975–1000 MHz. CPU
+  temperature peaked at 74.8 °C, and ZRAM used up to 1018 MiB
+  in that window. The user reported a visibly better experience.
+  The earlier native test logged clocks and temperatures but did
+  not log frame times or continuous GED utilization. A quantified
+  FPS gain still needs a paired run on the same map with matched
+  start temperature and app state.
+- Windows workspace logs are `ppm60-game-scale85-20261127.log`,
+  `ppm60-game-scale85-frames-20261127.log` and
+  `ppm60-game-scale85-events-20261127.log`. KA 274 exposes the
+  same platform control on the GPU page. No kernel changes were
+  needed for app render scaling.
