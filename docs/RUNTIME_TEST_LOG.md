@@ -898,3 +898,24 @@ it was tested here.
   `2f356482ca5397f6f7004919d1822458e5d3d13d518982a21763a302b58e8935`.
   Chart medians were 2.20 ms bilinear and 10.72 ms fused FSR.
   Imported-image medians were 2.42 ms and 7.80 ms respectively.
+
+### PowerVR FSR optimization and GSR comparison
+
+- Standalone v1.2 source `bdbf647` tested a twelve-tap RGB-fetch
+  implementation, a four-tap edge-adaptive filter and sharpening
+  with bilinear upscale. On the chart the RGB variant differed
+  from mobile FSR by at most one 8-bit channel level. Four-tap
+  saved roughly 2.5 ms with mean absolute channel error 2.84 and
+  maximum 152 levels. A distance-polynomial refactor added
+  rounding differences without a repeatable gain and was reverted.
+- The gist discussion suggested Qualcomm GSR 1. Standalone v1.3
+  source `59a0004` uses its portable GLES fragment shader from
+  upstream `d926f074bcb9d714e179f1ce0fcb9ee2eeb5074e`. On
+  PowerVR GE8320 at 1139 × 680 to 1340 × 800, launch and button
+  repeats gave 5.47–5.58 ms synchronized-draw medians for GSR 1,
+  compared with 10.79–10.93 ms for the original fused FSR and
+  2.22–2.39 ms for GPU bilinear. GSR output CRC was 8e6235b0 in
+  both runs. These are offscreen draw times without HWC or Asphalt.
+- v1.3 was installed and checked through the UI. Local artifact
+  `E:/FSR-Opt.apk` SHA-256
+  `b9088b9e40d8087a9a1f2785d8bc6487fe01acc3dcf8e8444c8b822dffbac259`.

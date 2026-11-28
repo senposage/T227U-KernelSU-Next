@@ -130,3 +130,18 @@ PowerVR Rogue GE8320 confirmed by the live GLES renderer. The
 synchronized shader comparison added 8.52 ms per draw over GPU bilinear at 1139 × 680 to
 1340 × 800 on the test chart and 5.38 ms on an imported fixture. This does
 not measure Asphalt FPS or the cost of the existing HWC resize.
+
+The optimized comparison build is `E:/FSR-Opt.apk` (v1.3,
+`59a0004`). GSR 1 is the lowest-cost shader with reconstruction
+in the chart runs. User wants scaler, sharpening, and tap
+controls where supported by KA. The live TrebleDroid Android 14
+Game Mode service supports resolution scale and FPS, and no
+shader selection. Asphalt's scaled SurfaceView was composed as
+HWC DEVICE. A compositor backend must select the layer and route
+it through a filter before KA can apply these shader controls.
+The MediaTek vendor PictureQuality HAL 2.11 is running and
+exports sharpening-related symbols. Its effect on Asphalt and
+a valid control/readback range are unverified. It is a separate
+potential hardware route for sharpening, independent of GSR/FSR
+tap selection. No vendor PQ settings, KA code or system image
+were changed in this benchmark pass.
