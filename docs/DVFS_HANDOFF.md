@@ -124,9 +124,9 @@ existing render scale path uses HWC composition.
 
 The user requested a test build of the mobile FSR shader. Standalone
 FSR Bench source is in the Windows workspace under `fsr-powerbench`,
-branch `codex/fsr-powerbench`, build source `623e87b`. The packaged
+branch `codex/fsr-powerbench`, validated v1.1 source `2b5c46e`. The packaged
 artifact is `E:/FSR-Bench.apk`. It was installed and tested on the
 PowerVR Rogue GE8320 confirmed by the live GLES renderer. The
-synchronized shader comparison added about 8.5–8.6 ms per draw over
-GPU bilinear at 1139 × 680 to 1340 × 800 on the test chart. This does
+synchronized shader comparison added 8.52 ms per draw over GPU bilinear at 1139 × 680 to
+1340 × 800 on the test chart and 5.38 ms on an imported fixture. This does
 not measure Asphalt FPS or the cost of the existing HWC resize.

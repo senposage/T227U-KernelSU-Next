@@ -889,3 +889,12 @@ it was tested here.
   README for p95 values and reproducible build instructions.
 - This was an isolated draw comparison. No Android compositor
   code, Asphalt render scale, KA setting, or kernel changed.
+- v1.1 (`2b5c46e`) supersedes that initial APK. It uploads the
+  source in the draw callback, where the EGL context is current.
+  The first build could retain the old texture after returning
+  from the system image picker. The live picker test in v1.1
+  changed both framebuffer CRCs from the default chart values.
+  The final APK SHA-256 is
+  `2f356482ca5397f6f7004919d1822458e5d3d13d518982a21763a302b58e8935`.
+  Chart medians were 2.20 ms bilinear and 10.72 ms fused FSR.
+  Imported-image medians were 2.42 ms and 7.80 ms respectively.
