@@ -487,3 +487,32 @@ The corrected ELF awaits a device boot and live DEVICE to CLIENT
 transition with a rendered GSR1 frame. The first live capture is
 saved at
 /mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-retry-20261128T194743/v02-live-boot/gsr1-frame-test
+
+### 2026-11-28 module 0.3-test live GSR1 check
+
+The tablet booted 0.3-test with SELinux Enforcing and the expected
+SurfaceFlinger SHA-256. GSR1 reported Off on first readback.
+
+For the live test, Asphalt's existing custom Game Mode profile
+reported 0.6, while its actual active V0_SRGB RGBX SurfaceView
+buffer was 1237 by 738. The display was 800 by 1340 with the
+ROT_90 buffer transform. The layer remained the same size through
+all three checks.
+
+| Mode | Asphalt HWC type | Output layer flag |
+| --- | --- | --- |
+| Off before test | DEVICE | useGsr1=false |
+| GSR1 | CLIENT | useGsr1=true |
+| Off after test | DEVICE | useGsr1=false |
+
+The five-second graphics trace retained 36 Grabbag GSR1 slices.
+The trace shows the filter in the primary display draw path
+followed by HWC present and release fences. The captured logcat
+had no GSR1 or Skia shader compile error signatures. SurfaceFlinger
+remained PID 1687 throughout the test. The runtime mode was then
+confirmed Off and tracing was disabled. This is a functional
+display composition test. Frame pacing, image quality, and power
+comparisons remain unmeasured.
+
+The raw state dumps, trace, and logcat are saved at
+/mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-retry-20261128T194743/v03-live
