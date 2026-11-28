@@ -68,3 +68,16 @@ T227U build #60 is `E:/T227U-PPM.zip` from `bc5a6454c`. The host
 bounds, linked call path, vendor CRC, and recovery repack checks passed.
 Both SoC peak transitions and vendor/PPM behavior need live verification
 before the correction can be described as working on hardware.
+
+Build #60 was copied to `/sdcard/Download/T227U-PPM.zip` on the
+SM-T227U. The tablet and host SHA-256 matched. ADB confirmed TWRP
+recovery. Flashing and Android runtime checks are pending.
+
+The compiled MT6765 adaptive thermal profiles target 75, 70 and
+75 °C respectively. Profile 0 initializes the cooler at 75 °C.
+The CPU/GPU power-budget ceilings for the three profiles are
+2000/700, 3000/2000 and 3960/2000 mW. The active Android PPM budget
+depends on runtime policy and conditions. The CPU driver defines
+1120 mV for both VPROC and CPU VSRAM. The GPU VCORE/VSRAM override
+ceilings are 925/1025 mV with 100 mV headroom above 900 mV VCORE
+and a 350 mV maximum spread.
