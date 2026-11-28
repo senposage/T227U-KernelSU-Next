@@ -167,3 +167,66 @@ numeric regression, separate from SurfaceFlinger composition.
 Raw Windows workspace logs are `sf-plan-shader-probe-20261128.log`
 and `sf-plan-shader-probe-clamped-20261128.log`. No compositor
 replacement or full Android checkout was started in this review.
+
+## 2026-11-28 component build and shader validation
+
+The selective Android workspace is /home/legit-su/t227u-sf-build with
+its own out directory. The product is lineage_arm64_bgN-userdebug,
+Android 14, build ID UQ1A.240205.004. The build runs Soong in
+make mode with surfaceflinger as its single target. There is no
+system-image target in this command. Repository sync has been limited
+to explicitly named projects. The Clang checkout is sparse at
+54e738636a76ff990c0a78dc3e0d9829222eb084 with clang-r487747c and
+its Soong plugin. Native applies the two GSI prerequisite patches and
+all 14 TrebleDroid native patches first. The applied vendor baseline
+is b4b45f58ab964cd3d72b876a6badc2d987cfce5d in this workspace.
+The exact installed image manifest has not been published with the
+binary being tested. Reproducing the original executable byte for byte
+is still unverified.
+
+The GrabBag implementation is recorded as native commit 4d73ab7
+and as [0001-surfaceflinger-gsr1.patch](../tools/sf-upscaler/0001-surfaceflinger-gsr1.patch).
+The first version exposes a global filter preference for the built-in
+display. KA app integration and additional filters were deferred until
+the live compositor path is verified.
+
+| Code | Behavior and reason |
+| --- | --- |
+| SurfaceFlinger::doDump and composite | Root-only --grabbag-upscaler status/off/gsr1 command. Starts Off, requires Skia to enable, schedules a repaint, and identifies the primary output once per frame. The primary output's layer flattening is suspended during GSR1 so cached layer sets cannot bypass the filter. |
+| CompositionEngine Output and OutputLayer | Require an opaque, fullscreen SDR RGBA or RGBX buffer and positive upscaling from the full source crop. Normalize a 90-degree buffer rotation before comparing sizes. Skip rounded corners and secure, protected, sideband, native-size, and partially cropped content. Send the selected layer through normal CLIENT composition and avoid reusing an HWC prediction while the mode is enabled. |
+| RenderEngine LayerSettings and ClientCompositionRequestCache | Carry the per-layer mode with the buffer and include it in both client composition request comparisons. The output-layer dump reports useGsr1, and RenderEngine traces shader construction. |
+| SkiaRenderEngine and Gsr1SkSL | Use separate nearest and bilinear children with the existing source-to-layer texture matrix at the wrapper. Run the 12-tap Qualcomm GSR1 filter in source pixel coordinates and keep the existing color effect afterward. Use the normal image shader if the runtime effect cannot be built. |
+
+The [shader](../tools/sf-upscaler/gsr1.sksl) adapts Qualcomm's BSD-3-Clause
+GSR 1 mobile RGBA shader at d926f074bcb9d714e179f1ce0fcb9ee2eeb5074e.
+The license is included beside it. Strength is fixed at 2.0, with the
+upstream 8/255 edge threshold and 23/255 delta limit. The port uses
+SkSL child evaluations since SkSL does not expose textureGather.
+Denominator guards protect the output from degenerate samples.
+
+The [device probe](../tools/sf-upscaler/Gsr1Probe.java) compiled with
+SDK 35 and ran as an Android 14 HardwareRenderer process on the T227U
+PowerVR GE8320. It upsamples 64 by 48 pixels to 80 by 60 pixels and
+reads back the full RGBA target against linear filtering. The first
+comparison had identical pixels because the driver rejected GLSL
+containing the generated parameter name sample. The GPU log showed
+the rejected declaration. After renaming the parameter to centeredValue,
+the full flat field was exact 808080ff, and the textured image differed
+from bilinear on 4,654 of 4,800 pixels with a maximum 24-code-value
+change. All sampled alpha codes were 255. This verifies the shader in
+the tablet graphics driver. An installed SurfaceFlinger process must
+still verify the CLIENT/DEVICE transition and game presentation.
+
+Build logs and evidence are in the selective workspace. The initial
+checkout lacked the Soong Bazel protobufs, Go modules, VNDK metadata
+required by the product, and the Clang Soong sparse directory. The
+discovery log records each error and the subsequent selective sync.
+The stock executable was pulled again for ABI comparison. Its
+SHA-256 exactly matches the earlier measurement. The stock ELF and
+readelf output are in validation along with the shader probe log.
+
+Host checks compared the standalone shader byte-for-byte with the shader
+embedded in the native patch. Clang 17 syntax-checked the C++ shader
+builder against the pinned Skia RenderEngine headers with conversion
+warnings enabled. This checks the child shader API and local matrix
+signature separately from the full SurfaceFlinger compile.

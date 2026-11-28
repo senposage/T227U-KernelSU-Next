@@ -1,0 +1,68 @@
+// Copyright (c) 2025, Qualcomm Innovation Center, Inc. All rights reserved.
+// SPDX-License-Identifier: BSD-3-Clause
+// Adapted from the SGSR v1 RGBA fragment shader at d926f074bcb9d714e179f1ce0fcb9ee2eeb5074e.
+// The local matrix maps an output location into full source-image pixel coordinates.
+uniform shader uLinear;
+uniform shader uPoint;
+
+half4 gatherGreen(float2 p) {
+    // GLES textureGather components x/y/z/w, with texel centers offset by half a pixel.
+    return half4(uPoint.eval(p + float2(-0.5,  0.5)).g,
+                 uPoint.eval(p + float2( 0.5,  0.5)).g,
+                 uPoint.eval(p + float2( 0.5, -0.5)).g,
+                 uPoint.eval(p + float2(-0.5, -0.5)).g);
+}
+
+half2 tap(half2 offset, half centeredValue, half gain) {
+    half d2 = dot(offset, offset) * 0.55 + clamp(abs(centeredValue) * gain, 0.0, 1.0);
+    half a = d2 - 4.0;
+    half b = d2 * a - a;
+    half w = b * a * a;
+    return half2(w, w * centeredValue);
+}
+
+half4 main(float2 p) {
+    half4 base = uLinear.eval(p);
+    float2 imagePosition = p + float2(-0.5, 0.5);
+    float2 anchor = floor(imagePosition);
+    half2 f = half2(imagePosition - anchor);
+    half4 left = gatherGreen(anchor);
+    half edgeVote = abs(left.z - left.y) + abs(base.g - left.y) + abs(base.g - left.z);
+    if (edgeVote <= 8.0 / 255.0) {
+        return base;
+    }
+
+    half4 right = gatherGreen(anchor + float2(2.0, 0.0));
+    half4 upDown = half4(gatherGreen(anchor + float2(1.0, -1.0)).wz,
+                         gatherGreen(anchor + float2(1.0,  1.0)).yx);
+    half mean = 0.25 * (left.y + left.z + right.x + right.w);
+    left -= mean;
+    right -= mean;
+    upDown -= mean;
+    half centered = base.g - mean;
+    half sum = dot(abs(left) + abs(right) + abs(upDown), half4(1.0));
+    half gain = 2.181818 / max(sum, half(0.001));
+
+    half2 accum = tap(f + half2( 0.0,  1.0), upDown.x, gain);
+    accum += tap(f + half2(-1.0,  1.0), upDown.y, gain);
+    accum += tap(f + half2(-1.0, -2.0), upDown.z, gain);
+    accum += tap(f + half2( 0.0, -2.0), upDown.w, gain);
+    accum += tap(f + half2( 1.0, -1.0), left.x, gain);
+    accum += tap(f + half2( 0.0, -1.0), left.y, gain);
+    accum += tap(f, left.z, gain);
+    accum += tap(f + half2( 1.0,  0.0), left.w, gain);
+    accum += tap(f + half2(-1.0, -1.0), right.x, gain);
+    accum += tap(f + half2(-2.0, -1.0), right.y, gain);
+    accum += tap(f + half2(-2.0,  0.0), right.z, gain);
+    accum += tap(f + half2(-1.0,  0.0), right.w, gain);
+
+    if (abs(accum.x) < 0.001) {
+        return base;
+    }
+
+    half lo = min(min(left.y, left.z), min(right.x, right.w));
+    half hi = max(max(left.y, left.z), max(right.x, right.w));
+    half filtered = clamp(2.0 * accum.y / accum.x, lo, hi);
+    half delta = clamp(filtered - centered, -23.0 / 255.0, 23.0 / 255.0);
+    return half4(clamp(base.rgb + delta, 0.0, 1.0), base.a);
+}
