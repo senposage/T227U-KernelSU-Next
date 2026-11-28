@@ -151,3 +151,8 @@ removable systemless module on the current GSI, with no complete ROM
 build. See `GSI_UPSCALER.md` for the live stock binary fingerprint,
 candidate source revisions, target-only build, and planned KA
 capability contract. No patched compositor has been built or mounted.
+
+Build #60 can be tested with installer revision `E:/T227-FIX.zip`.
+It carries the same #60 image as `E:/T227U-PPM.zip` with the
+shared Magisk init-detection and USB path fix. See the latest
+build ledger entry for QA and checksums.

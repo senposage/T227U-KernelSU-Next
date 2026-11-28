@@ -1625,3 +1625,31 @@ host build as evidence of physical peak attainment.
   arbitration. The 2600/2300 MHz physical peaks remain unverified:
   PLL and PMU readings were below both peaks even with full PPM limits.
   The race and post-race soak measurements are in `RUNTIME_TEST_LOG.md`.
+
+## 2026-11-28 · SM-T227U installer correction for build #60
+
+- Ported the SM-T225 installer correction at `c83c1ee99`.
+  The shared helper detects active Magisk init before restoration.
+  Stock init with a stale marker keeps its init and unrelated
+  overlays. Active Magisk restores a verified raw, compressed,
+  or symlink backup, or a stock boot archive matching the
+  recorded SHA-1. The updater also handles a USB ZIP path with
+  spaces. Runtime cleanup requires actual Magisk files and
+  follows a successful boot write.
+- Host recovery cases for stock, stale marker, compressed, raw,
+  symlink, and matching stock backup passed. Bad external hash
+  and missing active backup aborted before boot or vendor writes.
+  Updater tests reproduced the spaced USB directory reported by
+  the T225 tester and checked normal sideload handling. QA is under
+  `/home/legit-su/t225-build-audit/init-fix.BsyWRl`.
+- `E:/T227-FIX.zip` SHA-256
+  `db9bac647a933d6fd7c7d7440e6706d41735af1229dbba69b4e3eb125288065c`.
+  The pinned `E:/T227U-PPM.zip` kernel, DTB and one Manager APK
+  were copied byte-for-byte. Its originally CRC-verified Image.gz
+  SHA-256 stays
+  `042b95af4f90f7b66b1932cb00a091c26389f1b4326e9905eb6c3f95f468283c`.
+  The current WSL output image differs and was not substituted.
+  There was no kernel rebuild or app change.
+- Future packages must ship the tracked `tools/restore-magisk.sh`
+  helper. This installer revision has passed host recovery QA
+  and has not been flashed on a tablet.
