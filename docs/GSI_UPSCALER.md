@@ -430,3 +430,24 @@ normal boot still needs verification.
 The tablet validation logs are v02-mount-qa.log and v02-entry-qa.log
 in the Windows workspace at
 /mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-retry-20261128T194743
+
+### 2026-11-28 module 0.2-test live boot
+
+The user installed 0.2-test as a clean module replacement. Android
+reached boot completion with SELinux Enforcing. Init's mount table
+and the module log both show the read-only executable tmpfs bind.
+The SurfaceFlinger process and system executable both matched the
+candidate SHA-256 and the process ran as u:r:surfaceflinger:s0.
+The control command returned mode=off supported=1 twice. An
+actual frame with the GSR1 mode enabled has yet to be tested.
+
+Init started the first SurfaceFlinger at 60.92 s and the final
+instance at 65.91 s. Adbd started at 61.62 s and was available
+after boot completion at 91.74 s. The live PowerShell watcher
+missed the early transport because its transport-line regex
+received an array. Buffered kernel and logcat captures after
+boot recovered the startup sequence. The watcher was corrected
+to select one transport line before extracting its ID.
+
+Raw mode, mount, and boot logs are saved in the Windows workspace at
+/mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-retry-20261128T194743/v02-live-boot
