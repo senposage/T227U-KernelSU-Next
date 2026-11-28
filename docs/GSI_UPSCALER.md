@@ -322,3 +322,16 @@ could not be read back. The source of the boot stall is still unknown.
 The recovery action is to disable only grabbag_gsr1, retain its boot
 log if available, then verify boot with the original SurfaceFlinger
 hash. An additional compositor package has not been produced.
+
+TWRP ADB connected before the rollback reboot. The disable marker
+was present in the active grabbag_gsr1 folder. The module mount log
+reports a valid payload hash and a bind mount visible to init. That
+puts the unresolved failure after the mount, with no evidence yet
+that the replacement process started. The recovered last_kmsg
+contains the LK bootloader trace. Pstore was empty and the newest
+native tombstone predates this test. No fresh Android crash trace
+was available in recovery.
+
+Raw files, including recovery.log, recovery-dmesg.log, last_kmsg.log
+and gsr1-mount.log, are saved at:
+/mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-20261128T193721
