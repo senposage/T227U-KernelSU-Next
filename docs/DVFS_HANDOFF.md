@@ -119,5 +119,14 @@ the scaled present-timestamp capture. The user also supplied an
 MIT-licensed mobile FSR 1 variant that fuses the spatial upscale
 and sharpening. If evaluated, benchmark its shader cost and
 image quality against the existing hardware-composer resize on
-this Mali GPU before deciding on a compositor integration. The
+this PowerVR GE8320 before deciding on a compositor integration. The
 existing render scale path uses HWC composition.
+
+The user requested a test build of the mobile FSR shader. Standalone
+FSR Bench source is in the Windows workspace under `fsr-powerbench`,
+branch `codex/fsr-powerbench`, build source `623e87b`. The packaged
+artifact is `E:/FSR-Bench.apk`. It was installed and tested on the
+PowerVR Rogue GE8320 confirmed by the live GLES renderer. The
+synchronized shader comparison added about 8.5–8.6 ms per draw over
+GPU bilinear at 1139 × 680 to 1340 × 800 on the test chart. This does
+not measure Asphalt FPS or the cost of the existing HWC resize.

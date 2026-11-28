@@ -868,3 +868,24 @@ it was tested here.
   `ppm60-game-scale85-events-20261127.log`. KA 274 exposes the
   same platform control on the GPU page. No kernel changes were
   needed for app render scaling.
+
+### PowerVR mobile FSR standalone test on build #60
+
+- The live renderer is Imagination PowerVR Rogue GE8320, GLES
+  3.2 driver 1.13@5776728. The standalone launcher APK tests
+  atyuwen's fused EASU/RCAS shader and hardware-texture bilinear
+  with the same 1139 × 680 input and 1340 × 800 RGBA8 output.
+- The source is Windows workspace `fsr-powerbench`,
+  `codex/fsr-powerbench` commit `623e87b`. The signed standalone
+  APK is `E:/FSR-Bench.apk` with SHA-256
+  `1d39da7dd7540a98d1a9f5e6780e3e70a80fc820ac2e8502967a05ff8e7daef0`.
+  Both shaders compiled on device and the independent framebuffer
+  readbacks differed and repeated exactly on the built-in chart.
+- The test used synchronized GLES draw and GPU completion, since
+  valid timer query data were unavailable. The launch test had
+  2.13 ms bilinear and 10.65 ms FSR medians. The button retest
+  had 2.48 ms bilinear and 11.08 ms FSR medians. The respective
+  median penalties were 8.52 and 8.60 ms. See the standalone
+  README for p95 values and reproducible build instructions.
+- This was an isolated draw comparison. No Android compositor
+  code, Asphalt render scale, KA setting, or kernel changed.
