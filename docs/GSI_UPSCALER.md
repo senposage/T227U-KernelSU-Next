@@ -230,3 +230,39 @@ embedded in the native patch. Clang 17 syntax-checked the C++ shader
 builder against the pinned Skia RenderEngine headers with conversion
 warnings enabled. This checks the child shader API and local matrix
 signature separately from the full SurfaceFlinger compile.
+
+### Selective build checkpoint
+
+The native candidate is 4d73ab761cbe54cf803809e0bad4a0782de83949.
+Source preservation is in GrabBag commit 574f060a0. The package draft
+is in the WSL workspace under module-template. Its post-fs-data script
+checks the T227U vendor model, the exact GSI fingerprint, the stock
+executable hash, the candidate hash, and that init can see the bind
+mount. It uses the stock executable's SELinux label. The script has
+passed shell syntax checking. A boot with the executable overlay has
+yet to be measured.
+
+The partial build uses TARGET_BUILD_UNBUNDLED_IMAGE=true for Soong's
+native build configuration with Java dex preoptimization disabled.
+Bazel mixed mode is disabled. Only the SurfaceFlinger target is sent
+to Ninja. The framework slice contains the original PowerManager and
+stats bootstrap AIDL definitions and filegroups at
+bfc476f313bc613974f4aa44de59c1b3ee0327f0. No Java framework target, ROM
+image, or kernel is requested. The checkout revisions are recorded
+in validation/sf-pinned-checkout.tsv and the framework slice hashes
+in validation/frameworks-base-native-slice.sha256.
+
+The partial graph produced duplicate ART native test install outputs.
+The Ninja target graph was inspected before using dupbuild=warn. All
+48 warnings referred to ART nativetest or nativetest64 outputs, and no
+test install command appeared in the SurfaceFlinger dependency closure.
+Keep checking those warnings after graph regeneration. The discovery
+log records unresolved dependencies and later syncs. A build is usable
+only after the actual SurfaceFlinger target and ELF checks succeed.
+
+The pinned Clang host harness passed the rotated 1139 by 680 to
+800 by 1340 eligibility case, ordinary landscape, and exclusion of
+1:1, cropped, translucent, secure, protected, sideband, non-RGBA
+and HDR content. This used the real geometry headers and mock layer
+and buffer inputs. It complements the PowerVR readback, ahead of the
+live HWC composition check.
