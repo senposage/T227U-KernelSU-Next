@@ -97,3 +97,73 @@ decision in `OutputLayer::updateCompositionState` and the
 image child-shader path in `SkiaRenderEngine::drawLayersInternal`.
 The bench APK is the only built shader artifact so far. No
 SurfaceFlinger replacement or module was installed.
+
+## 2026-11-28 review of the supplied SurfaceFlinger plan
+
+The user confirmed that the experiment must build just the compositor
+and necessary dependencies, without a full LineageOS GSI checkout or
+image build. Keep a separate, selective source workspace. Start with
+matching build infrastructure, product metadata, frameworks/native,
+Skia, Binder/UI/graphics interfaces, their code generators, and the
+prebuilt compiler. Expand the checkout only for a required dependency
+reported by Soong. An existing matching build workspace or intermediate
+cache can skip much of that bootstrap. The exact selective project
+list and original GSI revision manifest remain to be verified.
+
+In that workspace, the component build target is `m surfaceflinger`
+for `lineage_arm64_bgN-userdebug`. Use `m nothing` to validate the
+partial build graph before linking a baseline. The device has
+`/system/bin/surfaceflinger` and no `/system/lib64/libsurfaceflinger.so`.
+The matching native tree's `Android.bp` includes `librenderengine`
+as a static dependency of the binary. The deployable is the matched
+ARM64 executable in a systemless module. A full image, all ROM
+applications, and a new kernel are outside this build.
+
+Corrections to make before implementing the supplied proposal:
+
+- Decide eligibility once for the frame and carry it from
+  CompositionEngine into the RenderEngine layer settings. Normalize
+  source and output dimensions for rotation before comparing sizes.
+  A crop-to-frame ratio alone also matches scaled launcher and video
+  layers. Begin with opaque, SDR, unprotected fullscreen game
+  surfaces on the built-in display.
+- Apply the decision where OutputLayer updates and validates the
+  composition type. Include mode and strength in the client
+  composition cache key and request a repaint on a selection change.
+  Reading properties independently in the HWC and render paths can
+  give inconsistent decisions, and property polling on draw cannot
+  wake an idle display by itself. Measure the transition before
+  promising a one-VSync response.
+- Convert the shader's offsets through the established texture
+  transform and crop. A runtime shader receives local coordinates.
+  The child image shader already has a matrix, so a unit offset in
+  the wrapper is not necessarily a one-source-pixel step. Preserve
+  existing alpha and color processing. Keep the current RenderEngine
+  backend initially. Forcing `skiagl` could change its threading.
+- Use the existing KA custom Game Mode setting. The live Asphalt
+  package reports only standard and custom modes, so the plan's
+  performance-mode command does not apply the tested override.
+  Scale changes require an app restart. Filter selection can be live
+  after the compositor explicitly schedules the new composition.
+- The supplied mode 2 is a diagonal unsharp filter, not the
+  Qualcomm GSR 1 shader timed in FSR Bench. Mode 3 replaces the
+  full EASU kernel with directional bilinear samples. Keep those
+  approximations labeled separately. Port and benchmark the actual
+  GSR 1 path before reusing the earlier GLES timings.
+- Start with compiled-in Off and one filter. A custom external
+  shader needs an explicitly supported transfer and compile path.
+  Changing the shader file label alone does not grant access
+  through the owner, parent-directory, and SELinux rules for
+  `/data/adb`. Reload and input profiles are follow-up work.
+
+The submitted SkSL compiled and rendered with Android 14
+HardwareRenderer on the T227U. On a flat `808080ff` test image,
+mode 3 produced black at strength 1.3333334. Applying the
+`-0.1875` lobe clamp after strength multiplication kept the
+denominator at or above 0.25 and preserved the exact gray at all
+five sampled strengths from 0.75 to 1.5. Other modes preserved the
+flat image in this probe. This checks shader compilation and a
+numeric regression, separate from SurfaceFlinger composition.
+Raw Windows workspace logs are `sf-plan-shader-probe-20261128.log`
+and `sf-plan-shader-probe-clamped-20261128.log`. No compositor
+replacement or full Android checkout was started in this review.

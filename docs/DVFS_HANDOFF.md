@@ -156,3 +156,11 @@ Build #60 can be tested with installer revision `E:/T227-FIX.zip`.
 It carries the same #60 image as `E:/T227U-PPM.zip` with the
 shared Magisk init-detection and USB path fix. See the latest
 build ledger entry for QA and checksums.
+
+The submitted SurfaceFlinger plan was checked on the live GSI.
+Use a selective dependency checkout and the `surfaceflinger`
+target only. The proposed `libsurfaceflinger.so` is absent on this
+build. The attached SkSL compiled on Android's hardware renderer,
+and a flat-field probe reproduced and isolated a zero-denominator
+case in mode 3. See the latest section of `GSI_UPSCALER.md` for
+the corrected component build and runtime design.
