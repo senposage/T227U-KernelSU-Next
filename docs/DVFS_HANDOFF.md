@@ -145,3 +145,9 @@ a valid control/readback range are unverified. It is a separate
 potential hardware route for sharpening, independent of GSR/FSR
 tap selection. No vendor PQ settings, KA code or system image
 were changed in this benchmark pass.
+
+The user prefers a global selectable upscaler delivered as a
+removable systemless module on the current GSI, with no complete ROM
+build. See `GSI_UPSCALER.md` for the live stock binary fingerprint,
+candidate source revisions, target-only build, and planned KA
+capability contract. No patched compositor has been built or mounted.
