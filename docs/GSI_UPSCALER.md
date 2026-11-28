@@ -395,3 +395,38 @@ and restarted it at 66.56 s. USB switched to config none at
 91.33 s. The stock compositor's first instance was explicitly
 restarted by the LCD density property action in vndk.rc. The second
 instance reached Android boot completion with the module disabled.
+
+### 2026-11-28 module 0.2-test
+
+The installer retains the same module ID, GSI identity checks, and
+SurfaceFlinger ELF. The change is confined to the module startup
+path. The new mount-surfaceflinger.sh stages the verified executable
+in a dedicated root-owned tmpfs with its original executable label
+and permissions. It makes the filesystem read-only before binding
+the file. The temporary directory and staging mount are removed
+after the file bind. Init's mount table must show the replacement
+as read-only and nodev, with exec and suid semantics. An invalid
+mount or payload causes the file bind to be undone.
+
+On the T227U with SELinux Enforcing, the private mount test rejected
+a bind invisible to the real init and restored the stock hash. The
+replacement's verified file bind was ro,nodev,relatime on tmpfs,
+survived detaching the staging mount, and had the same payload
+hash and SurfaceFlinger exec label. Android's own linker listed
+its dependencies at /system/bin/surfaceflinger in the private
+namespace. The first test used the mount helper. The second ran
+the actual post-fs-data.sh in private PID and mount namespaces,
+rejected a deliberately invalid checksum, then accepted the
+unmodified payload.
+
+Production Android stayed Enforcing with its stock executable
+and the first module disabled. The version 0.2-test ZIP has passed
+the archive integrity and byte-comparison checks. Its first
+normal boot still needs verification.
+
+- ELF SHA-256 31965ddb03206947633e13422882140d021303c9d4220a82a24780ee91d87839
+- E:/T227-GSR1b.zip SHA-256 91ba099940e4e6eb8bc0455174b6f3c4bb709102a5dd59d17ddbbd8fb143cbe4
+
+The tablet validation logs are v02-mount-qa.log and v02-entry-qa.log
+in the Windows workspace at
+/mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-retry-20261128T194743

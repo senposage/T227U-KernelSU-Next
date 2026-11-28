@@ -28,13 +28,6 @@ if [ "$("$bb" sha256sum "$target" | "$bb" cut -d ' ' -f 1)" != "$stock_sha" ] ||
     exit 1
 fi
 
-"$bb" chown 0:2000 "$payload"
-"$bb" chmod 0755 "$payload"
-chcon u:object_r:surfaceflinger_exec:s0 "$payload"
-"$bb" mount -o bind "$payload" "$target"
-if ! grep -q ' /system/bin/surfaceflinger ' /proc/1/mountinfo; then
-    "$bb" umount "$target"
-    echo 'Init cannot see the bind mount'
-    exit 1
-fi
+. "$moddir/mount-surfaceflinger.sh"
+mount_surfaceflinger "$payload" "$target" /proc/1/mountinfo
 echo 'GrabBag SurfaceFlinger mounted for init'
