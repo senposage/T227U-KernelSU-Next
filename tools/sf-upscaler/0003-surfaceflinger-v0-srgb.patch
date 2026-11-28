@@ -1,0 +1,24 @@
+From 1a8963aedbc95b4b2705c4d52e9d12d405b0e449 Mon Sep 17 00:00:00 2001
+From: GrabBag build <grabbag-build@localhost>
+Date: Sat, 28 Nov 2026 15:06:49 -0500
+Subject: [PATCH] Accept canonical HIDL sRGB on the GSR1 layer path
+
+A live 0.6-scale Asphalt surface reports V0_SRGB. The HIDL SRGB enumerator is the deprecated 0x201 value. Admit the canonical full-range sRGB value while preserving the existing legacy RGB and HDR restrictions.
+
+Change-Id: Ib0fe9ec32e2dfbebe8d62eec534b22707038d326
+---
+ services/surfaceflinger/CompositionEngine/src/Output.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/services/surfaceflinger/CompositionEngine/src/Output.cpp b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+index d8867d1..5c63ebd 100644
+--- a/services/surfaceflinger/CompositionEngine/src/Output.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+@@ -104,6 +104,7 @@ bool isGsr1Eligible(const LayerFECompositionState& layer, const OutputLayerCompo
+     switch (state.dataspace) {
+         case ui::Dataspace::UNKNOWN:
+         case ui::Dataspace::SRGB:
++        case ui::Dataspace::V0_SRGB:
+         case ui::Dataspace::DISPLAY_P3:
+             break;
+         default:

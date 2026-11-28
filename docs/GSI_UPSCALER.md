@@ -451,3 +451,39 @@ to select one transport line before extracting its ID.
 
 Raw mode, mount, and boot logs are saved in the Windows workspace at
 /mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-retry-20261128T194743/v02-live-boot
+
+### 2026-11-28 scaled frame test and module 0.3-test
+
+Asphalt's current custom Game Mode scale was 0.6. The captured
+opaque RGBX SurfaceView used an 804 by 480 RGBA8-family buffer
+rotated into the 800 by 1340 physical display. With GSR1 selected,
+the output layer still reported DEVICE and useGsr1=false. The
+four-second graphics trace had no GSR1 shader event. The selector
+was restored to Off.
+
+The capture identified HIDL V0_SRGB, integer 142671872. The native
+eligibility switch admitted the deprecated HIDL SRGB enumerator
+with value 513. The [native patch](../tools/sf-upscaler/0003-surfaceflinger-v0-srgb.patch)
+adds V0_SRGB to that switch. It preserves the other eligibility
+conditions, including the protected buffer and HDR exclusions.
+Native source revision 1a8963aedbc95b4b2705c4d52e9d12d405b0e449
+contains the exact diff.
+
+The host predicate test used the captured buffer dimensions,
+rotation, RGBX format, usage flags, and dataspace with the actual
+function body. The old predicate rejected the Asphalt layer and
+the new predicate accepted it. The earlier geometry, opacity,
+format, secure content, and HDR cases also passed. SurfaceFlinger
+linked on the existing selective build. Its 46 direct libraries
+and strong imports matched 0.2-test, and the reference GSI ABI
+check resolved all strong imports. The 0.3-test archive passed
+extraction and payload comparison checks.
+
+- ELF SHA-256 5b86ed5356843d6eebf55f7a1efc897f003e302520d3601f1c6e57fed25b9c11
+- Executable build ID 2c2f3867daf1c578e69fb2c6ca3ee8c5
+- E:/T227-GSR1c.zip and tablet Download/T227-GSR1c.zip SHA-256 649c700b4fc2a25678877ac62d95a4775502769a0428c55cce920c269c098b71
+
+The corrected ELF awaits a device boot and live DEVICE to CLIENT
+transition with a rendered GSR1 frame. The first live capture is
+saved at
+/mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-retry-20261128T194743/v02-live-boot/gsr1-frame-test
