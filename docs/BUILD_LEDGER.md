@@ -1596,3 +1596,43 @@ SM-T225 source 210656280. Build command and warnings are recorded in
   Manager 33457. Companion KA build 273 is `E:/KA-CPU.apk`, source
   `e547e0a`. Runtime validation of both governor bounds and peak
   clocks is pending a flash.
+
+## 2026-11-27 · SM-T225 handoff build #3
+
+- Fresh incremental build on `codex/t225-kernel-bringup` at
+  `2b340f8f7bc5712708c8ab480041c8e75b83f4a8`. Kernel code remains
+  the SM-T225 SSPM bounds implementation from `210656280`; the
+  intervening commits are project documentation. No additional
+  T227U patches were ported for this test.
+- Used `tools/t225/build_t225.sh`, Android Clang 11.0.1, the
+  existing `/home/legit-su/t225-public-repro-build` output, and
+  `configs/t225-grabbag.config`. Config SHA-256 before and after was
+  `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+  Build #3 identifies as `4.19.191-28847731-abT225XXSBEYE4`.
+  Full log is `/home/legit-su/t225-20261127-handoff-build.log`.
+- The model CRC gate verified 481 kernel exports and 42 peer
+  module exports, including native `__check_object_size` at
+  `0x88db9f48`. The raw negative control rejected all 207
+  unpatched differences. The current host projection test passed
+  both CPU tables, the C65T factory layout, and 4-bit limit
+  arbitration. Physical clock validation is still pending.
+- Reused the previous SM-T225 installer after a byte comparison
+  against the branch installer and updated the display label.
+  All other installer assets, the verified shared grabbag DTB,
+  and the one KernelSU Next Manager 33457 package were preserved.
+  ZIP integrity and host MagiskBoot repack/unpack passed with an
+  exact image, DTB, and ramdisk comparison. QA logs are in
+  `/home/legit-su/t225-build-audit/handoff-3.magyTB`.
+- Flashable `E:/T225-3.zip` SHA-256
+  `e67d2c75f820c994a3e9f9fc86f61eeb3d52565d32afe9328732e85ffe75ba58`.
+  Its embedded Image.gz SHA-256 is
+  `717ffd0be32cd6217f23cb2d34efe9340cf86a67c4e170d64a8b31b65d391ba8`.
+- Companion `E:/KA-T225.apk` is KA 274 from `cf35d1b`, a
+  byte-identical copy of the signed `E:/KA-Scale.apk`. App
+  SHA-256 is
+  `21e423d93d09301569baeecf6639b2834347c9f32c0aa5460fc0aa8c2b791e5e`.
+  It retains the CPU bounds and GPU controls, and adds Game
+  Mode render scale on a supported Android GSI. Its signature
+  and version were verified. Live app testing was on the T227U.
+- No SM-T225 was attached. SM-T225 boot, Wi-Fi, Bluetooth, LTE,
+  and effective CPU frequency constraints need tester checks.
