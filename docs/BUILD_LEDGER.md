@@ -1621,4 +1621,7 @@ host build as evidence of physical peak attainment.
   `6d62bdd53ab76a428ba9c0bb32f150ee2de7b9064fc33be31b1d810191ec6c1d`.
   Embedded image SHA-256
   `042b95af4f90f7b66b1932cb00a091c26389f1b4326e9905eb6c3f95f468283c`.
-  Live verification of the effective ranges and physical peaks is pending.
+  Live testing verified boot, corrected policy floors, and thermal
+  arbitration. The 2600/2300 MHz physical peaks remain unverified:
+  PLL and PMU readings were below both peaks even with full PPM limits.
+  The race and post-race soak measurements are in `RUNTIME_TEST_LOG.md`.

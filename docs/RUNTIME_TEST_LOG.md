@@ -768,3 +768,75 @@ it was tested here.
   effective caps. Raw runs are in the Windows workspace under
   `reflex-peaks*56-*.log`. The SSPM result needs review before
   another kernel build.
+
+## 2026-11-27 SM-T227U build #60 CPU and power baseline
+
+- Android booted build #60 (`bc5a6454c`, `E:/T227U-PPM.zip`).
+  With schedutil at boot, Linux reported 900–2501 MHz big and
+  400–1800 MHz little. Reflex and the user's 2600/2300 MHz ceiling
+  requests were present after KA applied. Both policy floors returned
+  to 900/400 MHz after load. PPM can still temporarily raise an
+  effective minimum during load.
+- A pinned workload tested both governors with PPM allowing slot
+  zero, the full requested 2600/2300 MHz ceilings, and both thermal
+  and power-throttle policies inactive. Battery-current policy
+  (DLPT) was active and allowed slot zero on both clusters.
+- With Linux reporting 2600/2300 MHz under schedutil, the PLL read
+  1250/1799 MHz, and performance counters measured 1249/1797
+  million cycles per second. With Reflex, the PLL read 2382/1799
+  MHz, and counters measured 2393/1796 million cycles per second.
+  Firmware reported slot zero during the unrestricted run. Both
+  advertised peaks still fail physical clock verification.
+- Thermal subsequently set a 2000 mW CPU PPM limit at
+  a sampled Linux thermal-zone temperature of 64.2 °C. PPM imposed
+  maximum index 2 on both clusters, corresponding to Linux caps
+  of 2501/2100 MHz. The forced test ran inside those limits and
+  measured 2279/1578 MHz at the PLL and 2269/1578 million cycles
+  per second. It verifies active thermal arbitration and cannot
+  independently validate an unrestricted slot-zero transition.
+- The test restored Reflex, the 900/400 MHz driver floors and
+  2600/2300 MHz requests. Effective ceilings still showed the
+  active thermal cap at exit. Runtime adaptive profile 0
+  configured a 2000 mW initial combined budget and maximum
+  CPU/GPU model budgets of 2000/1416 mW. Runtime GPU maximum
+  is derived from the power table. The test made no power-budget
+  or voltage writes.
+- Windows workspace captures are `ppm60-baseline-20261127.log`
+  and `ppm60-peaks-20261127.log`.
+
+### Build #60 Asphalt race and post-race thermal soak
+
+- Read-only capture began at 22:20:00 EST. The user reported the
+  menu at 22:21:46, map loading at 22:22:07, the race underway at
+  22:22:58, and completion at 22:24:03. The game stayed running
+  for a post-race demo soak. Both governors remained Reflex.
+- In 24 samples between the confirmed race and completion, the
+  direct CPU PLL reported 2279 MHz big and 1401.5–1578 MHz little.
+  Linux effective ceilings were 2501/2100 MHz with the thermal
+  PPM policy active at 2000 mW. The live CPU trip table binds
+  `cpu_adaptive_0` at 65 °C. Its 75 °C control target is separate.
+  The race samples were 69.7–75.0 °C (72.0 °C mean). DLPT
+  allowed both CPU top slots and power throttling was inactive
+  in the PPM snapshots.
+- The GPU sampled at the user ceiling of 1000 MHz in 22/24
+  race samples. Independent ABIST samples corroborated the clock
+  at roughly 1000 MHz. GED reported up to 100% utilization.
+  The GPU driver reported no tightened limit index. A loaded
+  snapshot read 887.5 mV VCORE and 987.5 mV VSRAM in gear 0.
+  ZRAM had approximately 1.33 GiB used just after the race.
+- All readings were taken with the existing device settings.
+  No rail, thermal, frequency, swap or app settings were changed
+  during the game capture. The Windows workspace retains
+  `ppm60-game-20261127.log`, `ppm60-game-ppm-20261127.log`,
+  `ppm60-game-events-20261127.log`,
+  `ppm60-game-settings-20261127.log`, and
+  `ppm60-game-soak-20261127.log`.
+- The user closed the demo at 22:25:47. The post-race high-rate
+  capture reached 77.0 °C at the CPU sensor. The supplemental
+  soak trace reached 50 °C at the AP sensor and 31 °C at the
+  battery sensor. The GPU continued to reach 1000 MHz at up to
+  100% GED utilization. The GPU limit index stayed at zero.
+  CPU thermal PPM stayed at 2000 mW and maximum index 2 on both
+  clusters throughout the supplemental trace up to demo close.
+  No additional cap step was observed in this short soak. The
+  run does not establish a long-duration thermal equilibrium.

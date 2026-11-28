@@ -81,3 +81,33 @@ depends on runtime policy and conditions. The CPU driver defines
 1120 mV for both VPROC and CPU VSRAM. The GPU VCORE/VSRAM override
 ceilings are 925/1025 mV with 100 mV headroom above 900 mV VCORE
 and a 350 mV maximum spread.
+
+### Build #60 runtime result
+
+SM-T227U booted #60. The 900/400 MHz policy floors returned after
+load and the 2600/2300 MHz ceiling requests reached Linux and the
+SSPM slot-zero readback with full PPM limits. PLL and hardware cycle
+counters still measured below both peaks with each governor. A later
+2000 mW adaptive thermal cap correctly lowered both effective
+ceilings. See `RUNTIME_TEST_LOG.md` for the distinct unrestricted and
+thermally limited captures.
+
+Keep the physical clock discrepancy open. Trace the legacy SSPM
+slot-to-PLL programming and independent AP readbacks with PPM and
+thermal policy captured alongside. The discrepancy was already
+present before thermal engaged. Runtime profile 0 reports a
+1416 mW GPU maximum after power-table initialization, replacing
+the 700 mW compiled initial value listed above. No power-budget
+or voltage changes were made. #60 remains a T227U test build.
+
+The Asphalt race and brief demo soak confirmed sustained CPU
+thermal capping at a 2000 mW PPM request. The measured CPU
+temperature reached 77 °C. The GPU reached its configured
+1 GHz ceiling with the GPU power-limit index clear. The live
+CPU cooler trip is 65 °C, separate from the profile's 75 °C
+control target. Source exposes runtime profile budget controls
+in `/proc/driver/thermal/clatm_setting`. A controlled repeat
+from the same initial temperatures would be needed to measure
+the effect of a budget change. The CPU peak clock mismatch
+also occurs before the thermal cap, so retain that diagnosis
+as a separate investigation.
