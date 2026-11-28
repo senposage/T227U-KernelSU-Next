@@ -20,3 +20,13 @@
 - Keep T225 and T227U packaging model-specific and keep Kernel Adiutor's
   grabbag changes separate from Suez. Put local test packages on E: and
   record the exact artifacts presented for testing.
+- Validate every code change through its normal entry point. Trace and test
+  the changed function and affected callers, callees, and competing writers.
+  Record the actual checks and evidence in Markdown.
+- Validate hardware-dependent changes on the target device. For a CPU OPP
+  change, request the bin through the governor or KA, let the policy settle
+  under load, and compare the requested bin, effective CPUFreq and PPM limits,
+  and physical PLL or hardware cycle count. Check whether vendor firmware,
+  PPM, thermal policy, or hotplug overwrites the request as relevant. Source,
+  compile, and test-harness checks cannot establish a physical clock. Label
+  a build awaiting such testing as a test candidate.
