@@ -311,3 +311,14 @@ Verify the Off boot and service executable first, then confirm the
 active mode, the eligible output layer's useGsr1 flag, and the HWC
 transition on a scaled game. The tablet was disconnected at packaging
 time. The module has not been installed or boot-tested.
+
+### 2026-11-28 first on-device boot
+
+After enabling the local KernelSU test ZIP and rebooting, the user
+reported that the tablet stayed on the Samsung unofficial software
+screen. Windows did not enumerate the tablet and ADB had no
+transport during the first checks. The mode and mounted executable
+could not be read back. The source of the boot stall is still unknown.
+The recovery action is to disable only grabbag_gsr1, retain its boot
+log if available, then verify boot with the original SurfaceFlinger
+hash. An additional compositor package has not been produced.
