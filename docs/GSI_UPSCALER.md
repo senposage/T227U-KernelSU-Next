@@ -368,3 +368,30 @@ live exec error did not survive in the recovered logs.
 The user disabled the module after the retry. The recovery evidence
 and rollback captures are saved in the Windows workspace at
 /mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-retry-20261128T194743
+
+The rollback connected over ADB before sys.boot_completed and
+reported stock SurfaceFlinger running as PID 1656. After the
+USB restart, sys.boot_completed was 1 and both the process image
+and system path matched the stock SHA-256. Android was Enforcing
+and init's own mount table confirmed that /data had nosuid.
+
+The live SELinux access vector queries in rollback-policy.txt gave
+these results using init as the source context.
+
+| Target and permission | Result |
+| --- | --- |
+| surfaceflinger process transition | Allowed |
+| surfaceflinger process2 nosuid_transition | Denied |
+| surfaceflinger_exec file execute_no_trans | Denied |
+
+These results establish that the module's direct bind from /data
+prevents init from executing SurfaceFlinger on this configuration.
+The original failed boot's exact exec error did not persist.
+
+The recovered stock-boot-dmesg.log covers the early init window.
+Init started adbd at 61.55 s, killed its first process at 61.67 s,
+and restarted it at 66.56 s. USB switched to config none at
+90.45 s, just ahead of boot_complete at 90.52 s. Adbd returned at
+91.33 s. The stock compositor's first instance was explicitly
+restarted by the LCD density property action in vndk.rc. The second
+instance reached Android boot completion with the module disabled.
