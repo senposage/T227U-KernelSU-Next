@@ -1570,3 +1570,55 @@ Build #55 was an intermediate compile checkpoint, logged at
   `7d252107ce10985ec45bfeab2f205a4f9333dc0fc7aea107b6f6adcbc8a70aaa`.
   The ZIP retains the previous DTB and verified Manager 33457.
   Boot, physical peaks and suspend/resume await tablet testing.
+
+## 2026-11-27 · T227U SSPM feedback-only correction
+
+The original diagnosis on #54 was the four-bit SSPM log base wrapping
+full PPM indexes 17 and 20 into 1 and 4, which changed the Linux minima
+to 2550 and 1900 MHz. #56 combined a feedback fix with a firmware row
+reorder and EEM remap. Live PLL and PMU tests failed to verify the peaks
+for those rows. #58 tried direct AP control with the compact tables. The
+user reported the peaks remained unavailable and requested source-only
+review focused on the SSPM change.
+
+The working comparison point is #54 (`040e38529`). Restore its CPU
+tables, original SSPM initialization and WFI request behavior, EEM
+order, and Reflex path together. Keep the KernelSU source-tracking fix.
+Only change AP ownership of the full-width PPM limits and the two KA
+floor/ceiling requests. The legacy 2550 MHz entry participates in the
+original index layout for this comparison. Do not use a successful
+host build as evidence of physical peak attainment.
+
+### Build #60 verification
+
+- T227U source commit `bc5a6454c` on `codex/t227u-kernel-bringup`.
+  Its build used the existing output
+  `/home/legit-su/t227u-public-repro-build`, Clang 11.0.1, and config
+  SHA-256 `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+  Build #59 was the intermediate feedback compile before synchronizing
+  the CPUFreq user policy. Its log is
+  `/home/legit-su/t227u-20261127-feedback-build.log`. The final log is
+  `/home/legit-su/t227u-20261127-feedback-final.log`.
+- Change scope relative to #54 is `mtk_cpufreq_main.c` for full-width
+  PPM limits and policy verification, `mtk_cpufreq_hybrid.c` for the
+  feedback guard, `mtk_cpufreq_interface.c` for the two KA controls
+  and user policy synchronization, and `mtk_cpufreq_platform.h`
+  for the helper prototype. The exact #54 PVT data, WFI request
+  function, OPP order, EEM data path, and Reflex dispatch were compared
+  to the baseline.
+- The native host harness compiled the actual bound arbitration and
+  proc-to-CPUFreq helper functions. It checked 17/20 preservation,
+  stock boot limits, 2600/2300 opt-in replacing stale stock limits,
+  and a thermal cap winning over a conflicting request. The linked
+  object call-path audit verified the regular KA, CPUFreq, governor
+  and SSPM entry points. Harness and relocations are under
+  `/home/legit-su/t227u-reflex-audit` in
+  `test-feedback-bounds.py` and `feedback-call-path.log`.
+- All 203 vendor CRC checks and seven independent stock module import
+  checks passed. The AnyKernel ZIP integrity and host boot repack with
+  the existing DTB passed. KA 273 remains the matching app.
+- `E:/T227U-PPM.zip` SHA-256
+  `6d62bdd53ab76a428ba9c0bb32f150ee2de7b9064fc33be31b1d810191ec6c1d`.
+  Embedded image SHA-256
+  `042b95af4f90f7b66b1932cb00a091c26389f1b4326e9905eb6c3f95f468283c`.
+  Live verification of the effective ranges and physical peaks is pending.
