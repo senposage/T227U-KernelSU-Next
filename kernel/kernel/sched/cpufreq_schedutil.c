@@ -240,7 +240,7 @@ static bool sugov_update_next_freq(struct sugov_policy *sg_policy, u64 time,
 	return true;
 }
 
-#if defined(CONFIG_MTK_TINYSYS_SSPM_SUPPORT) && !defined(CONFIG_MACH_MT6765)
+#ifdef CONFIG_MTK_TINYSYS_SSPM_SUPPORT
 #else
 static void sugov_fast_switch(struct sugov_policy *sg_policy, u64 time,
 			      unsigned int next_freq)
@@ -330,7 +330,7 @@ static unsigned int sugov_resolve_next_freq(struct sugov_policy *sg_policy,
 	sg_policy->prev_cached_raw_freq = sg_policy->cached_raw_freq;
 	sg_policy->cached_raw_freq = freq;
 
-#if defined(CONFIG_MTK_TINYSYS_SSPM_SUPPORT) && !defined(CONFIG_MACH_MT6765)
+#ifdef CONFIG_MTK_TINYSYS_SSPM_SUPPORT
 	return freq;
 #else
 	return cpufreq_driver_resolve_freq(policy, freq);
@@ -662,7 +662,7 @@ static void sugov_update_single(struct update_util_data *hook, u64 time,
 		sg_policy->cached_raw_freq = sg_policy->prev_cached_raw_freq;
 	}
 
-#if defined(CONFIG_MTK_TINYSYS_SSPM_SUPPORT) && !defined(CONFIG_MACH_MT6765)
+#ifdef CONFIG_MTK_TINYSYS_SSPM_SUPPORT
 	if (sugov_update_next_freq(sg_policy, time, next_f)) {
 		mt_cpufreq_set_by_wfi_load_cluster(cid, next_f);
 		policy->cur = next_f;
@@ -696,7 +696,7 @@ static unsigned int sugov_next_freq_shared(struct sugov_cpu *sg_cpu, u64 time)
 	unsigned int j;
 	unsigned int next_f;
 	unsigned int floor = 0;
-#if defined(CONFIG_MTK_TINYSYS_SSPM_SUPPORT) && !defined(CONFIG_MACH_MT6765)
+#ifdef CONFIG_MTK_TINYSYS_SSPM_SUPPORT
 	int cid;
 #endif
 
@@ -721,7 +721,7 @@ static unsigned int sugov_next_freq_shared(struct sugov_cpu *sg_cpu, u64 time)
 
 	next_f = sugov_resolve_next_freq(sg_policy, util, max, floor);
 
-#if defined(CONFIG_MTK_TINYSYS_SSPM_SUPPORT) && !defined(CONFIG_MACH_MT6765)
+#ifdef CONFIG_MTK_TINYSYS_SSPM_SUPPORT
 	cid = arch_cpu_cluster_id(policy->cpu);
 	next_f = mt_cpufreq_find_close_freq(cid, next_f);
 #endif
@@ -750,7 +750,7 @@ sugov_update_shared(struct update_util_data *hook, u64 time, unsigned int flags)
 	if (sugov_should_update_freq(sg_policy, time)) {
 		next_f = sugov_next_freq_shared(sg_cpu, time);
 
-#if defined(CONFIG_MTK_TINYSYS_SSPM_SUPPORT) && !defined(CONFIG_MACH_MT6765)
+#ifdef CONFIG_MTK_TINYSYS_SSPM_SUPPORT
 		if (sugov_update_next_freq(sg_policy, time, next_f)) {
 			next_f = mt_cpufreq_find_close_freq(cid, next_f);
 			mt_cpufreq_set_by_wfi_load_cluster(cid, next_f);

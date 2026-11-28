@@ -207,9 +207,6 @@ static ssize_t cpufreq_oppidx_proc_write(struct file *file,
 
 static int mt6765_oc_opp_count(const struct mt_cpu_dvfs *p)
 {
-#if defined(CONFIG_MACH_MT6765)
-	return mt6765_sspm_oc_count(p->id, p->cpu_level);
-#else
 	if (p->nr_opp_tbl <= NR_FREQ)
 		return 0;
 	if (p->id == MT_CPU_DVFS_L)
@@ -217,13 +214,36 @@ static int mt6765_oc_opp_count(const struct mt_cpu_dvfs *p)
 	if (p->id == MT_CPU_DVFS_LL)
 		return MT6765_LL_OC_OPP_COUNT;
 	return 0;
-#endif
 }
 
-static bool mt6765_has_bounds(const struct mt_cpu_dvfs *p)
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+/*
+ * Treat the proc controls as explicit user policy writes. A refresh alone
+ * keeps the previous generic user_policy (which can still hold the stock
+ * ceiling) and can prevent the governor from ever requesting the OC row.
+ */
+static void mt6765_refresh_user_policy(struct mt_cpu_dvfs *p)
 {
-	return p->opp_tbl && (p->id == MT_CPU_DVFS_L || p->id == MT_CPU_DVFS_LL);
+	struct cpufreq_policy *policy = cpufreq_cpu_get(p->cpu_id);
+	unsigned long flags;
+	unsigned int min_freq, max_freq;
+
+	if (!policy)
+		return;
+
+	down_write(&policy->rwsem);
+	cpufreq_para_lock(flags);
+	min_freq = cpu_dvfs_get_freq_by_idx(p, p->idx_opp_user_base);
+	max_freq = cpu_dvfs_get_freq_by_idx(p, p->idx_opp_user_limit);
+	policy->user_policy.min = min(min_freq, max_freq);
+	policy->user_policy.max = max_freq;
+	cpufreq_para_unlock(flags);
+	up_write(&policy->rwsem);
+	cpufreq_cpu_put(policy);
+
+	cpufreq_update_policy(p->cpu_id);
 }
+#endif
 
 /* C65 cluster OC ceiling. This leaves the governor and every PPM thermal or
  * power restriction active; it merely controls which prepended OC OPPs may
@@ -232,7 +252,7 @@ static int cpufreq_oc_max_freq_proc_show(struct seq_file *m, void *v)
 {
 	struct mt_cpu_dvfs *p = m->private;
 
-	if (!mt6765_has_bounds(p))
+	if (!mt6765_oc_opp_count(p))
 		return -EOPNOTSUPP;
 
 	seq_printf(m, "%u\n", cpu_dvfs_get_freq_by_idx(p,
@@ -248,7 +268,7 @@ static ssize_t cpufreq_oc_max_freq_proc_write(struct file *file,
 	int freq, i, target = mt6765_oc_opp_count(p);
 	char *buf = _copy_from_user_for_proc(buffer, count);
 
-	if (!buf || !mt6765_has_bounds(p))
+	if (!buf || !target)
 		return -EINVAL;
 	if (kstrtoint(buf, 10, &freq))
 		return -EINVAL;
@@ -266,10 +286,10 @@ static ssize_t cpufreq_oc_max_freq_proc_write(struct file *file,
 
 	cpufreq_para_lock(flags);
 	p->idx_opp_user_limit = target;
-#if defined(CONFIG_MACH_MT6765)
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
 	mt6765_update_opp_limits(p);
 	cpufreq_para_unlock(flags);
-	cpufreq_update_policy(p->cpu_id);
+	mt6765_refresh_user_policy(p);
 #else
 	p->idx_opp_ppm_limit = max(p->idx_opp_thermal_limit,
 		p->idx_opp_user_limit);
@@ -280,12 +300,13 @@ static ssize_t cpufreq_oc_max_freq_proc_write(struct file *file,
 	return count;
 }
 
-/* A zero write restores the lowest slot for the selected cluster. */
+/* Both C65 clusters expose a requested floor. A zero write resets to
+ * their lowest available OPP. */
 static int cpufreq_oc_min_freq_proc_show(struct seq_file *m, void *v)
 {
 	struct mt_cpu_dvfs *p = m->private;
 
-	if (!mt6765_has_bounds(p))
+	if (!mt6765_oc_opp_count(p))
 		return -EOPNOTSUPP;
 
 	seq_printf(m, "%u\n", cpu_dvfs_get_freq_by_idx(p,
@@ -301,7 +322,7 @@ static ssize_t cpufreq_oc_min_freq_proc_write(struct file *file,
 	int freq, i, target;
 	char *buf = _copy_from_user_for_proc(buffer, count);
 
-	if (!buf || !mt6765_has_bounds(p))
+	if (!buf || !mt6765_oc_opp_count(p))
 		return -EINVAL;
 	if (kstrtoint(buf, 10, &freq))
 		return -EINVAL;
@@ -320,10 +341,10 @@ static ssize_t cpufreq_oc_min_freq_proc_write(struct file *file,
 
 	cpufreq_para_lock(flags);
 	p->idx_opp_user_base = target;
-#if defined(CONFIG_MACH_MT6765)
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
 	mt6765_update_opp_limits(p);
 	cpufreq_para_unlock(flags);
-	cpufreq_update_policy(p->cpu_id);
+	mt6765_refresh_user_policy(p);
 #else
 	p->idx_opp_ppm_base = min(p->idx_opp_thermal_base,
 		p->idx_opp_user_base);
@@ -387,13 +408,7 @@ static ssize_t cpufreq_oc_opp_voltage_proc_write(struct file *file,
 
 	cpufreq_para_lock(flags);
 	p->opp_tbl[i].cpufreq_volt = mv * 100;
-#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
-	mt6765_sspm_set_oc_voltage(p, i);
-#endif
 	cpufreq_para_unlock(flags);
-#if defined(CONFIG_MACH_MT6765) && !defined(CONFIG_HYBRID_CPU_DVFS)
-	mt6765_refresh_opp_voltage(p, i);
-#endif
 
 	return count;
 }

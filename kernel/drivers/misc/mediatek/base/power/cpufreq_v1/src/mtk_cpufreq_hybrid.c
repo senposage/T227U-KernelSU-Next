@@ -283,8 +283,6 @@ int Ripi_cpu_dvfs_thread(void *data)
 			num_log++;
 		}
 
-		if (!num_log)
-			continue;
 		if (num_log > MAX_LOG_FETCH)
 			num_log = MAX_LOG_FETCH;
 
@@ -1292,22 +1290,12 @@ int cpuhvfs_get_cur_dvfs_freq_idx(int cluster_id)
 int cpuhvfs_set_dvfs(int cluster_id, unsigned int freq)
 {
 	struct mt_cpu_dvfs *p;
-	int freq_idx;
+	unsigned int freq_idx = 0;
 
 	p = id_to_cpu_dvfs(cluster_id);
 
 	/* [3:0] freq_idx */
 	freq_idx = _search_available_freq_idx(p, freq, 0);
-#if defined(CONFIG_MACH_MT6765)
-	{
-		int limit = READ_ONCE(p->idx_opp_ppm_limit);
-		int base = max(limit, READ_ONCE(p->idx_opp_ppm_base));
-
-		if (freq_idx < 0)
-			freq_idx = limit;
-		freq_idx = clamp(freq_idx, limit, base);
-	}
-#endif
 	csram_write((OFFS_WFI_S + (cluster_id * 4)), freq_idx);
 
 	return 0;
@@ -1635,18 +1623,6 @@ unsigned int cpuhvfs_get_cci_mode(void)
 }
 #endif
 
-#if defined(CONFIG_MACH_MT6765)
-void mt6765_sspm_set_oc_voltage(struct mt_cpu_dvfs *p, int slot)
-{
-	struct buck_ctrl_t *buck = id_to_buck_ctrl(p->Vproc_buck_id);
-	unsigned int pmic = buck->buck_ops->transfer2pmicval(p->opp_tbl[slot].cpufreq_volt);
-	int index = p->id * 36 + slot;
-
-	recordRef[index] = ((pmic & 0xFFF) << 16) | (recordRef[index] & 0xFFFF);
-	csram_write(OFFS_EEM_S + p->id * 4, 1);
-}
-#endif
-
 int cpuhvfs_update_volt(unsigned int cluster_id, unsigned int *volt_tbl,
 	char nr_volt_tbl)
 {
@@ -1663,20 +1639,9 @@ int cpuhvfs_update_volt(unsigned int cluster_id, unsigned int *volt_tbl,
 	if (checkFlag == 1)
 		return 0;
 
-	for (i = 0; i < NR_FREQ; i++) {
-		int row = i;
-
-#if defined(CONFIG_MACH_MT6765)
-		struct mt_cpu_dvfs *p = id_to_cpu_dvfs(cluster_id);
-
-		if (!p || !p->opp_tbl)
-			return -EINVAL;
-		row = mt6765_sspm_factory_row(cluster_id, p->cpu_level, i);
-#endif
-		if (row < 0 || row >= nr_volt_tbl)
-			continue;
+	for (i = 0; i < nr_volt_tbl; i++) {
 		index = (cluster_id * 36) + i;
-		recordRef[index] = ((volt_tbl[row] & 0xFFF) << 16) |
+		recordRef[index] = ((volt_tbl[i] & 0xFFF) << 16) |
 			(recordRef[index] & 0xFFFF);
 	}
 	csram_write((OFFS_EEM_S + (cluster_id * 4)), 1);
@@ -1752,26 +1717,6 @@ void __init cpuhvfs_pvt_tbl_create(void)
 #ifdef ENABLE_DOE
 	update_pvt_tbl_by_doe();
 	dsb(sy);
-#endif
-#if defined(CONFIG_MACH_MT6765)
-	{
-		static unsigned int compact[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE];
-		unsigned int cluster;
-
-		for (cluster = 0; cluster < NR_MT_CPU_DVFS; cluster++) {
-			for (i = 0; i < NR_FREQ; i++) {
-				unsigned int *slot = compact[cluster * NR_FREQ + i];
-				int factory = mt6765_sspm_factory_row(cluster, lv, i);
-
-				if (factory < 0)
-					mt6765_sspm_get_oc_opp(cluster, lv, i, slot);
-				else
-					memcpy(slot, recordTbl + (cluster * NR_FREQ +
-						factory) * ARRAY_COL_SIZE, sizeof(compact[0]));
-			}
-		}
-		recordTbl = compact[0];
-	}
 #endif
 	for (i = 0; i < NR_FREQ; i++) {
 		/* Freq, Vproc, post_div, clk_div */
@@ -2031,9 +1976,6 @@ static void __init init_cpuhvfs_debug_repo(void)
 {
 	u32 __iomem *dbg_repo = csram_base;
 	int c, repo_i;
-#if defined(CONFIG_MACH_MT6765)
-	unsigned int level = _mt_cpufreq_get_cpu_level();
-#endif
 
 	/* backup debug repo for later analysis */
 	memcpy_fromio(g_dbg_repo_bak, dbg_repo, DBG_REPO_SIZE);
@@ -2057,12 +1999,7 @@ static void __init init_cpuhvfs_debug_repo(void)
 	for (c = 0; c < NR_MT_CPU_DVFS; c++) {
 #endif
 		repo_i = OFFS_PPM_LIMIT_S / sizeof(u32) + c;
-#if defined(CONFIG_MACH_MT6765)
-		dbg_repo[repo_i] = (mt6765_sspm_oc_count(c, level) << 16) |
-			(NR_FREQ - 1);
-#else
-		dbg_repo[repo_i] = NR_FREQ - 1;
-#endif
+		dbg_repo[repo_i] = (0 << 16) | (NR_FREQ - 1);
 	}
 
 	g_dbg_repo = dbg_repo;
