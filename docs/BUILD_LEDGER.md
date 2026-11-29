@@ -1738,3 +1738,40 @@ itself is needed to identify the cause. The installer sets
   and duplicate directory entries for `.` both extracted with the
   release BusyBox. The affected T225 and its TWRP execution remain
   unverified.
+
+### Captured T225 ramdisk and recovery cpio retry
+
+- The tester's capture is 3,260,208 bytes with SHA-256
+  `81b395fd1e397b5e8eb39bdcc801b46587d64d408f6927f22a02106fc39d7fcd`.
+  MagiskBoot recompressed it to 1,470,121 bytes, the size in the failed
+  recovery log. It contains 18 valid newc entries, including exactly
+  one root directory entry named `.` with mode 0755.
+- Toybox 0.8.6 reproduced the exact error and exit 1 in a fresh
+  extraction directory. Its directory branch reports the error from
+  `mkdir(".")` instead of accepting EEXIST. The release BusyBox
+  v1.36.1-osm0sis extracted the same archive. The original recovery's
+  resolved executable path was not logged.
+- `anykernel/anykernel.sh` now dispatches cpio to the bundled BusyBox
+  via the AnyKernel tools path for both unpack and repack. This follows
+  the existing path pin for MagiskBoot. The T225 retry ZIP changes
+  only `anykernel.sh`. Kernel build #3, DTB, recovery updater, Manager
+  APK and other members of the ZIP are byte-identical.
+- Directly exercised the changed function under the release ARM
+  BusyBox ash on the T227U. The captured directory extracted and
+  repacked with all 18 entries, executable init, and matching fstab
+  contents. QEMU stalled during ARM BusyBox startup under WSL, so
+  the separate file-backed installer test used GNU cpio behind a
+  recording BusyBox wrapper, with Toybox first on PATH. The original
+  installer reproduced the error before boot/vendor writes. The retry
+  repacked and wrote the fixture, preserving every captured entry,
+  file type and content. The stock, stale-marker, compressed/raw/
+  symlink/external Magisk backup, invalid/missing backup, and wrong
+  model cases also passed their checks.
+- Ran the T225 CRC gate again on the matching build artifact. All 481
+  kernel exports and 42 peer-module exports passed, with native
+  `__check_object_size` at `0x88db9f48`. The compressed image
+  matched the validated build byte-for-byte.
+- Local artifact `E:/T225-RETRY.zip`, SHA-256
+  `582a05f10ed7af383aa3e94824ee948535b295af30105398b68b55b0780810e1`.
+  Host QA: `/home/legit-su/t225-cpio-replay.o7V88L/validation.22gMwD/results.log`.
+  A live T225 recovery flash remains pending.

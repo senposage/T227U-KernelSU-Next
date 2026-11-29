@@ -56,6 +56,11 @@ RAMDISK_COMPRESSION=gz;
 PATCH_VBMETA_FLAG=auto;
 . tools/ak3-core.sh;
 
+# Older recovery cpio versions reject the existing ramdisk root directory.
+cpio() {
+  "$BIN/busybox" cpio "$@";
+}
+
 # gta7lite also identifies the SM-T227U. Require a hardware or vendor model.
 model_confirmed=
 for model in $(getprop ro.boot.em.model) $(getprop ro.product.vendor.model) \
