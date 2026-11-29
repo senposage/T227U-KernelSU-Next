@@ -601,3 +601,47 @@ without an image-quality score.
 
 Raw presentation timestamps, telemetry, the collector, and the report
 are in the Windows workspace directory `scaler-demo-90s-20261129004347Z`.
+
+### 2026-11-28 Lanczos-2 and Catmull-Rom 0.5-test
+
+The user requested both additional filters and a standalone porting
+repo. Native source `b28d6e4aac97d349dd9f781a381be00821629f4e`
+adds the two modes. Lanczos-2 combines the positive center pair in
+each axis using bilinear sampling and evaluates the corners in the
+same pass. Catmull-Rom uses Skia's cubic sampler with the existing
+layer matrix. The eligibility, cache selector, and mode readback
+carry forward from 0.4-test.
+
+The first PowerVR Lanczos probe found only one-code-value differences
+on 44 of 4,800 textured pixels. Printing the phase showed that the
+subtraction form lost the fractional coordinates on the tablet. After
+computing phase with `fract(p - 0.5)`, the final probe changed 4,779
+of 4,800 alternating-stripe pixels versus bilinear, with maximum
+channel delta 23. Flat black, gray, and white were exact. Catmull-Rom
+compiled and linked through the branch's Skia sampler. The module's
+reference ABI gate found 46 direct libraries and resolved all strong
+imports. Live compositor boot and presentation for both new modes
+remain to be tested.
+
+The portable patch series, examples, and ROM/GSI instructions are
+in [surfaceflinger-scaler](https://github.com/senposage/surfaceflinger-scaler).
+Applying all four patches to the documented base in a temporary Git
+index reproduced the exact built native tree. The portable repo was
+pushed at `6dd991e`.
+
+- ELF SHA-256
+  `eaa6567aa52bfa69df5c371df4675b5ae58af7d6073294458e84594192e335d0`.
+- ELF build ID `b1cb53ccfae5e5076d02354710853d69`.
+- `GrabBag-Scalers.zip` SHA-256
+  `8a659941b328956d8736f493dab7f1dcc128f788081d4a89d573d25e3a599993`.
+- The release bundle is `E:/GrabBag-2026-11-28.zip`, SHA-256
+  `c39ba3426ffae8e26b4b5bb57a44bebcce953b47f9eac69ffde8079938348f7c`.
+  It includes the existing corrected kernel ZIPs for the two models,
+  verified again against 203 exports for T227U and 523 for T225.
+  Re-exporting both CRC-verified ELFs matched each packaged kernel's
+  uncompressed image byte-for-byte.
+
+At the confirmed Android Custom 80% setting, the guarded demo measured
+1072 x 640 to 1340 x 800. Hardware composition averaged 34.5 FPS and
+33.4 ms p95. Asphalt exited after this first window, and the earlier 1237 x 738 results apply to their original scale. The partial data
+and updated collector are in `scaler-demo-80pct-20261129010304Z` in the Windows workspace.
