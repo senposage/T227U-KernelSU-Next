@@ -1775,3 +1775,27 @@ itself is needed to identify the cause. The installer sets
   `582a05f10ed7af383aa3e94824ee948535b295af30105398b68b55b0780810e1`.
   Host QA: `/home/legit-su/t225-cpio-replay.o7V88L/validation.22gMwD/results.log`.
   A live T225 recovery flash remains pending.
+
+### Same TWRP build and different cpio behavior
+
+- Both recovery logs identify `3.7.1_12-1-a28a9f38` and AnyKernel
+  base `20260809`. Read the T227U boot and recovery partitions into
+  `/home/legit-su/t227u-cpio-compare.DLipyc` for offline comparison.
+  The boot header checksum `9edb47c2fabcdce432658df31886fe583f47f770`
+  matches the output of the successful T227U flash. It has a normal
+  `.` entry. The pre-flash T227U ramdisk from that run is unavailable.
+- Extracted the actual T227U recovery Toybox binary, version
+  `0.8.4-android`, SHA-256
+  `3e83901b09ceb2d26f3f1477ac28bfd5861d3d1f9def4172e27f5788810ddccd`.
+  On the T227U, it returned `cpio: .: File exists` with status 1 on
+  both the captured T225 archive and the current T227U archive. The
+  T227U ROM's `/system/bin/cpio` (Toybox `0.8.9-android`) extracted
+  both with status 0. Tests used separate scratch directories.
+- AnyKernel prepends the bundled tools and then imports environment
+  variables from the mounted system's `init.environ.rc` inside
+  `mount_apex`. Replaying the current ROM's PATH assignment switched
+  lookup from the prepended test tool to `/system/bin/cpio`. Thus the
+  ROM's mounted environment can affect the extractor despite matching
+  recovery banners. Neither original run logged the resolution, so
+  this is a verified mechanism and not proof of either run's selection.
+  The retry package avoids the lookup by using the bundled binary.
