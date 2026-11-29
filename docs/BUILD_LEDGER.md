@@ -1653,3 +1653,47 @@ host build as evidence of physical peak attainment.
 - Future packages must ship the tracked `tools/restore-magisk.sh`
   helper. This installer revision has passed host recovery QA
   and has not been flashed on a tablet.
+
+## 2026-11-28 · GrabBag T227U upgrade flash and T225 installer comparison
+
+- Recovery flashed `GrabBag-T227U.zip` for build #60 from Downloads.
+  Its SHA-256 matches `T227-FIX.zip` above. Recovery unpacked the
+  existing ramdisk, detected the prior RamPlus patch, repacked and
+  installed the image, and returned updater `RC=0` and TWRP status 0.
+  Local evidence is in `t227u-reflash-20261128-210637/recovery.log`
+  in the Windows workspace. Android then reported boot completed on
+  `4.19.191-28847731-abT227USQSCEYE2 #60` with Wi-Fi connected.
+- The release ZIPs share identical `update-binary`, `ak3-core.sh`,
+  BusyBox, MagiskBoot, Magisk restoration helper, DTB and Manager APK.
+  The T225 script checks the exact model before `dump_boot`, strips
+  one additional legacy init file, aborts on tuning-hook cleanup
+  failure, and scans all active zram entries for RamPlus. The T227U
+  RamPlus path targets stock automatic zram0.
+- The reported T225 failure reached the shared cpio extractor and
+  stopped at `cpio: .: File exists`, before Magisk handling, RamPlus
+  edits or boot writes. Cross-device reproduction and the installer
+  correction are recorded below.
+
+### Installer pin for the T227U release ZIP
+
+- Both tablets reported TWRP `3.7.1_12-1-a28a9f38`. The extracted
+  T227U recovery Toybox `0.8.4-android` returned
+  `cpio: .: File exists` and status 1 for both valid ramdisks.
+  T227U Android Toybox `0.8.9-android` extracted both. AnyKernel
+  can pick either system or recovery tools after importing the
+  mounted ROM's PATH. The original logs lack the resolved path.
+- Ported the T225 `anykernel/anykernel.sh` change from `88fe83dee`
+  to call bundled BusyBox for ramdisk extraction and creation.
+  `GrabBag-T227U.zip` SHA-256 is
+  `f92a85434090399ac1030186c4541c0990f8dd91d5416bc018d12ea8506e9862`.
+  Every payload except the installer script is byte-identical
+  to the prior release. The CRC gate passed all 203 exports and
+  the packaged Image.gz matched the verified build #60.
+- The replay used the actual captured T227U ramdisk with Toybox
+  first on PATH, verified byte-identical ramdisk file contents after
+  repack and attempted the simulated boot write. It also passed the
+  stock, stale Magisk marker, compressed/raw/symlink/external restore
+  and invalid/missing backup checks. The T225 retry was reported
+  working on hardware. T227U validation of the new installer remains
+  a simulated flash, using the kernel already booted on the tablet.
+  QA is under `/home/legit-su/grabbag-cpio-release.FqhbCJ`.

@@ -54,6 +54,12 @@ IS_SLOT_DEVICE=0;
 RAMDISK_COMPRESSION=gz;
 PATCH_VBMETA_FLAG=auto;
 . tools/ak3-core.sh;
+
+# Older recovery cpio versions reject the existing ramdisk root directory.
+cpio() {
+  "$BIN/busybox" cpio "$@";
+}
+
 dump_boot;
 
 . "$AKHOME/tools/restore-magisk.sh";
