@@ -516,3 +516,57 @@ comparisons remain unmeasured.
 
 The raw state dumps, trace, and logcat are saved at
 /mnt/c/Users/Legit-Su/Documents/ChatGPT/smu227 kernal/gsr1-recovery-retry-20261128T194743/v03-live
+
+### 2026-11-28 scaler comparison module 0.4-test
+
+The user requested the other filters for a matched in-game comparison.
+Native source `253ee68e26d53280d1a41be80db72338c8b0eaaf` is based on
+the verified 0.3-test revision. The exact source diff is
+[0004-surfaceflinger-scaler-modes.patch](../tools/sf-upscaler/0004-surfaceflinger-scaler-modes.patch).
+
+- Off uses the normal composition policy. Bilinear forces the same
+  eligible layer into the GPU's normal bilinear path, so it measures
+  the cost of client composition with the same input. GSR1 retains
+  its existing filter. Mobile FSR 12-tap, Mobile FSR 4-tap, and
+  Sharpen only use the fused spatial shader. The SkSL port samples
+  RGB once per source tap because SkSL does not expose channel gather.
+  The four-tap variant keeps the central 2x2. Sharpen only uses the
+  same five linear samples and strength without the edge-adaptive pass.
+- `Upscaler.h`, `SurfaceFlinger::doDump` and `composite` define
+  the runtime choices, keep the original status format, and latch one
+  mode per frame. `Output::updateCompositionState` keeps the existing
+  secure, HDR, crop, format, and geometry exclusions and supplies the
+  rotation-aware source-to-destination scale to the sharpen gain.
+  `OutputLayer`, both buffer comparisons, and the output-layer dump
+  carry the selected mode. `SkiaRenderEngine` uses the existing
+  image matrices, child sampling, and color processing.
+- The root-only command accepts `status`, `modes`, `off`,
+  `bilinear`, `gsr1`, `fsr12`, `fsr4`, and `sharpen`.
+  KA 277 reads the live choices. KA's last game-layer measurement
+  combines that layer's reported filter with HWC composition.
+  The global selector resets to Off at compositor start.
+- [MobileFsrProbe.java](../tools/sf-upscaler/MobileFsrProbe.java)
+  ran the exact SkSL extracted from the native header using Android
+  HardwareRenderer on the T227U PowerVR. At 80% scale, all modes
+  preserved flat black, mid-gray, and white and left alpha at 255
+  across the 4,800-pixel test image. The three textured-image CRCs
+  were ef430a94, 39a49ae1, and 16e9e283 for 12-tap, 4-tap, and
+  sharpen respectively. The probe establishes that the shader
+  variants compile and draw distinct output. Live composition timing remains pending.
+- Soong regenerated the existing selective build graph. The first
+  build hit the known duplicate ART native test targets. Every
+  duplicate warning was checked against ART test install paths,
+  the SurfaceFlinger command list contained no such install path,
+  and Ninja then linked SurfaceFlinger using that graph with
+  `dupbuild=warn`. The installed target retained the same 46 direct
+  libraries, and the GSI reference check resolved all strong imports.
+  The module keeps the existing ID `grabbag_gsr1`, exact device and
+  firmware check, verified read-only bind mount, stock checksum guard,
+  and original early-boot scripts. ZIP extraction and payload
+  comparison passed. Device boot and in-game comparisons are pending.
+- The ZIP is `E:/T227-Scalers.zip` and
+  `/sdcard/Download/T227-Scalers.zip`. SHA-256
+  `992ccfafe0262708b41e7481f60f578fcafa23ad5253c586839d84618450d44f`.
+  ELF SHA-256
+  `1e31b5bbcd35451047edcf4533275625ee8357df569baa8119ddf81237b83347`.
+  ELF build ID `332e6b67dceba7bf4b6a8e0dd56832f7`.

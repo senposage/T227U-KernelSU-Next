@@ -1,0 +1,567 @@
+From 253ee68e26d53280d1a41be80db72338c8b0eaaf Mon Sep 17 00:00:00 2001
+From: GrabBag build <grabbag-build@localhost>
+Date: Sat, 28 Nov 2026 19:32:44 -0500
+Subject: [PATCH] Add mobile spatial upscalers and a GPU bilinear control
+
+Latch one filter for the internal display and include mode and scale in client composition cache comparisons. Expose the supported mode list over the existing root-only selector and preserve its legacy status and GSR1 output. Add SkSL variants of the measured PowerVR filters while retaining existing secure, HDR, crop and format exclusions.
+
+Change-Id: I0bd4d4a185c499291c8be2dfa0dc0e542227997d
+---
+ .../include/renderengine/LayerSettings.h      | 10 ++-
+ .../include/renderengine/Upscaler.h           | 28 ++++++
+ libs/renderengine/skia/MobileFsrSkSL.h        | 90 +++++++++++++++++++
+ libs/renderengine/skia/SkiaRenderEngine.cpp   | 55 ++++++++++--
+ .../CompositionRefreshArgs.h                  |  6 +-
+ .../impl/OutputLayerCompositionState.h        |  4 +-
+ .../src/ClientCompositionRequestCache.cpp     |  3 +-
+ .../CompositionEngine/src/Output.cpp          | 33 ++++---
+ .../CompositionEngine/src/OutputLayer.cpp     |  3 +-
+ .../src/OutputLayerCompositionState.cpp       |  3 +-
+ services/surfaceflinger/SurfaceFlinger.cpp    | 50 +++++++----
+ services/surfaceflinger/SurfaceFlinger.h      |  3 +-
+ 12 files changed, 241 insertions(+), 47 deletions(-)
+ create mode 100644 libs/renderengine/include/renderengine/Upscaler.h
+ create mode 100644 libs/renderengine/skia/MobileFsrSkSL.h
+
+diff --git a/libs/renderengine/include/renderengine/LayerSettings.h b/libs/renderengine/include/renderengine/LayerSettings.h
+index eabdac5..2a23e5d 100644
+--- a/libs/renderengine/include/renderengine/LayerSettings.h
++++ b/libs/renderengine/include/renderengine/LayerSettings.h
+@@ -20,6 +20,7 @@
+ #include <math/vec3.h>
+ #include <renderengine/ExternalTexture.h>
+ #include <renderengine/PrintMatrix.h>
++#include <renderengine/Upscaler.h>
+ #include <ui/BlurRegion.h>
+ #include <ui/DebugUtils.h>
+ #include <ui/Fence.h>
+@@ -53,7 +54,8 @@ struct Buffer {
+     // Whether to use filtering when rendering the texture.
+     bool useTextureFiltering = false;
+ 
+-    bool useGsr1 = false;
++    Upscaler upscaler = Upscaler::Off;
++    float upscalerScale = 1.f;
+ 
+     // Transform matrix to apply to texture coordinates.
+     mat4 textureTransform = mat4();
+@@ -188,7 +190,8 @@ struct LayerSettings {
+ static inline bool operator==(const Buffer& lhs, const Buffer& rhs) {
+     return lhs.buffer == rhs.buffer && lhs.fence == rhs.fence &&
+             lhs.textureName == rhs.textureName &&
+-            lhs.useTextureFiltering == rhs.useTextureFiltering && lhs.useGsr1 == rhs.useGsr1 &&
++            lhs.useTextureFiltering == rhs.useTextureFiltering && lhs.upscaler == rhs.upscaler &&
++            lhs.upscalerScale == rhs.upscalerScale &&
+             lhs.textureTransform == rhs.textureTransform &&
+             lhs.usePremultipliedAlpha == rhs.usePremultipliedAlpha &&
+             lhs.isOpaque == rhs.isOpaque && lhs.isY410BT2020 == rhs.isY410BT2020 &&
+@@ -245,7 +248,8 @@ static inline void PrintTo(const Buffer& settings, ::std::ostream* os) {
+     *os << "\n    .fence = " << settings.fence.get();
+     *os << "\n    .textureName = " << settings.textureName;
+     *os << "\n    .useTextureFiltering = " << settings.useTextureFiltering;
+-    *os << "\n    .useGsr1 = " << settings.useGsr1;
++    *os << "\n    .upscaler = " << upscalerName(settings.upscaler);
++    *os << "\n    .upscalerScale = " << settings.upscalerScale;
+     *os << "\n    .textureTransform = ";
+     PrintMatrix(settings.textureTransform, os);
+     *os << "\n    .usePremultipliedAlpha = " << settings.usePremultipliedAlpha;
+diff --git a/libs/renderengine/include/renderengine/Upscaler.h b/libs/renderengine/include/renderengine/Upscaler.h
+new file mode 100644
+index 0000000..13f3106
+--- /dev/null
++++ b/libs/renderengine/include/renderengine/Upscaler.h
+@@ -0,0 +1,28 @@
++/*
++ * Copyright 2026 The Android Open Source Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++#pragma once
++
++namespace android::renderengine {
++
++enum class Upscaler { Off, Bilinear, Gsr1, Fsr12, Fsr4, Sharpen };
++
++inline constexpr Upscaler kUpscalers[] = {
++        Upscaler::Off, Upscaler::Bilinear, Upscaler::Gsr1, Upscaler::Fsr12,
++        Upscaler::Fsr4, Upscaler::Sharpen,
++};
++
++inline const char* upscalerName(Upscaler mode) {
++    switch (mode) {
++        case Upscaler::Off: return "off";
++        case Upscaler::Bilinear: return "bilinear";
++        case Upscaler::Gsr1: return "gsr1";
++        case Upscaler::Fsr12: return "fsr12";
++        case Upscaler::Fsr4: return "fsr4";
++        case Upscaler::Sharpen: return "sharpen";
++    }
++    return "off";
++}
++
++} // namespace android::renderengine
+diff --git a/libs/renderengine/skia/MobileFsrSkSL.h b/libs/renderengine/skia/MobileFsrSkSL.h
+new file mode 100644
+index 0000000..08529c2
+--- /dev/null
++++ b/libs/renderengine/skia/MobileFsrSkSL.h
+@@ -0,0 +1,90 @@
++R"GRABBAG_SKSL(
++// Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
++// Copyright (c) 2021 atyuwen
++// SPDX-License-Identifier: MIT
++// SkSL adaptation of the fused Mobile FSR shader. The original channel
++// gathers become clamped RGB reads from the nearest image child.
++uniform shader uLinear;
++uniform shader uPoint;
++uniform float uScale;
++
++float luma(float3 color) {
++    return color.r * 0.5 + color.g;
++}
++
++float4 tap(float2 anchor, float2 fraction, float2 offset, float2 direction,
++           float2 extent, float lobe, float clipDistance) {
++    float2 delta = offset - fraction;
++    float2 rotated = float2(dot(delta, direction),
++                           dot(delta, float2(-direction.y, direction.x))) * extent;
++    float distance2 = min(dot(rotated, rotated), clipDistance);
++    float window = 0.4 * distance2 - 1.0;
++    float kernel = lobe * distance2 - 1.0;
++    float weight = (1.5625 * window * window - 0.5625) * kernel * kernel;
++    return float4(float3(uPoint.eval(anchor + offset).rgb) * weight, weight);
++}
++
++half4 main(float2 p) {
++    half4 base = uLinear.eval(p);
++    float3 center = float3(base.rgb);
++    float3 north = float3(uLinear.eval(p + float2(0.0, -1.0)).rgb);
++    float3 west = float3(uLinear.eval(p + float2(-1.0, 0.0)).rgb);
++    float3 east = float3(uLinear.eval(p + float2(1.0, 0.0)).rgb);
++    float3 south = float3(uLinear.eval(p + float2(0.0, 1.0)).rgb);
++
++    float3 low = min(min(north, west), min(east, south));
++    float3 high = max(max(north, west), max(east, south));
++    float3 nearBlack = -low / max(4.0 * high, float3(0.00006103515625));
++    float3 nearWhite = (high - 1.0) / max(4.0 * (1.0 - low), float3(0.00006103515625));
++    float3 limit = max(nearBlack, nearWhite);
++    float sharpen = clamp(max(max(limit.r, limit.g), limit.b), -0.1875, 0.0) * uScale;
++    float3 neighbors = north + west + east + south;
++    float3 reconstructed = center;
++
++    if (kTapCount > 0) {
++        float lc = luma(center);
++        float ln = luma(north);
++        float lw = luma(west);
++        float le = luma(east);
++        float ls = luma(south);
++        float2 gradient = float2(le - lw, ls - ln);
++        float gradient2 = dot(gradient, gradient);
++        if (gradient2 >= 1.0 / 64.0) {
++            float2 left = abs(float2(le - lc, ls - lc));
++            float2 right = abs(float2(lc - lw, lc - ln));
++            float2 coherence = clamp(abs(gradient) / max(max(left, right), float2(0.00006103515625)),
++                                     0.0, 1.0);
++            coherence *= coherence;
++            float extentGain = 0.5 * (coherence.x + coherence.y * coherence.y);
++            extentGain *= extentGain;
++            float2 direction = gradient * inversesqrt(gradient2);
++            float stretch = 1.0 / max(abs(direction.x), abs(direction.y));
++            float2 extent = float2(1.0 + (stretch - 1.0) * extentGain, 1.0 - 0.5 * extentGain);
++            float lobe = 0.5 - 0.29 * extentGain;
++            float clipDistance = 1.0 / lobe;
++            float2 anchor = floor(p - 0.5) + 0.5;
++            float2 fraction = p - anchor;
++            float4 result = tap(anchor, fraction, float2(0, 0), direction, extent, lobe, clipDistance);
++            result += tap(anchor, fraction, float2(1, 0), direction, extent, lobe, clipDistance);
++            result += tap(anchor, fraction, float2(0, 1), direction, extent, lobe, clipDistance);
++            result += tap(anchor, fraction, float2(1, 1), direction, extent, lobe, clipDistance);
++            if (kTapCount == 12) {
++                result += tap(anchor, fraction, float2(0, -1), direction, extent, lobe, clipDistance);
++                result += tap(anchor, fraction, float2(1, -1), direction, extent, lobe, clipDistance);
++                result += tap(anchor, fraction, float2(-1, 0), direction, extent, lobe, clipDistance);
++                result += tap(anchor, fraction, float2(2, 0), direction, extent, lobe, clipDistance);
++                result += tap(anchor, fraction, float2(-1, 1), direction, extent, lobe, clipDistance);
++                result += tap(anchor, fraction, float2(2, 1), direction, extent, lobe, clipDistance);
++                result += tap(anchor, fraction, float2(0, 2), direction, extent, lobe, clipDistance);
++                result += tap(anchor, fraction, float2(1, 2), direction, extent, lobe, clipDistance);
++            }
++            if (abs(result.a) > 0.00006103515625) {
++                reconstructed = result.rgb / result.a;
++            }
++        }
++    }
++
++    float3 filtered = (reconstructed + sharpen * neighbors) / (1.0 + 4.0 * sharpen);
++    return half4(half3(clamp(filtered, 0.0, 1.0)), base.a);
++}
++)GRABBAG_SKSL"
+diff --git a/libs/renderengine/skia/SkiaRenderEngine.cpp b/libs/renderengine/skia/SkiaRenderEngine.cpp
+index 00f4990..b297e24 100644
+--- a/libs/renderengine/skia/SkiaRenderEngine.cpp
++++ b/libs/renderengine/skia/SkiaRenderEngine.cpp
+@@ -83,6 +83,8 @@
+ 
+ namespace {
+ 
++using android::renderengine::Upscaler;
++
+ sk_sp<SkShader> makeGsr1Shader(const SkImage& image, const SkMatrix& localMatrix) {
+     static const auto effect = [] {
+         auto [shader, errors] = SkRuntimeEffect::MakeForShader(SkString(
+@@ -105,6 +107,40 @@ sk_sp<SkShader> makeGsr1Shader(const SkImage& image, const SkMatrix& localMatrix
+     return builder.makeShader(&localMatrix);
+ }
+ 
++template <int taps>
++sk_sp<SkRuntimeEffect> mobileFsrEffect() {
++    static const auto effect = [] {
++        SkString source;
++        source.appendf("const int kTapCount = %d;\n", taps);
++        source.append(
++#include "MobileFsrSkSL.h"
++        );
++        auto [shader, errors] = SkRuntimeEffect::MakeForShader(source);
++        if (!shader) ALOGE("Mobile FSR %d-tap SkSL compile failed: %s", taps, errors.c_str());
++        return shader;
++    }();
++    return effect;
++}
++
++sk_sp<SkShader> makeMobileFsrShader(const SkImage& image, const SkMatrix& localMatrix,
++                                    Upscaler mode, float scale) {
++    const auto effect = mode == Upscaler::Fsr12 ? mobileFsrEffect<12>()
++            : mode == Upscaler::Fsr4 ? mobileFsrEffect<4>() : mobileFsrEffect<0>();
++    if (!effect) return nullptr;
++
++    SkRuntimeShaderBuilder builder(effect);
++    builder.uniform("uScale") = scale;
++    builder.child("uLinear") =
++            image.makeShader(SkTileMode::kClamp, SkTileMode::kClamp,
++                             SkSamplingOptions(SkFilterMode::kLinear));
++    if (effect->findChild("uPoint")) {
++        builder.child("uPoint") =
++                image.makeShader(SkTileMode::kClamp, SkTileMode::kClamp,
++                                 SkSamplingOptions(SkFilterMode::kNearest));
++    }
++    return builder.makeShader(&localMatrix);
++}
++
+ // Debugging settings
+ static const bool kPrintLayerSettings = false;
+ static const bool kFlushAfterEveryLayer = kPrintLayerSettings;
+@@ -1019,7 +1055,7 @@ void SkiaRenderEngine::drawLayersInternal(
+ 
+             sk_sp<SkShader> shader;
+ 
+-            if (layer.source.buffer.useTextureFiltering) {
++            if (item.useTextureFiltering || item.upscaler != Upscaler::Off) {
+                 shader = image->makeShader(SkTileMode::kClamp, SkTileMode::kClamp,
+                                            SkSamplingOptions(
+                                                    {SkFilterMode::kLinear, SkMipmapMode::kNone}),
+@@ -1028,10 +1064,19 @@ void SkiaRenderEngine::drawLayersInternal(
+                 shader = image->makeShader(SkSamplingOptions(), matrix);
+             }
+ 
+-            if (item.useGsr1 && item.isOpaque && !useIsOpaqueWorkaround) {
+-                ATRACE_NAME("Grabbag GSR1");
+-                if (auto filtered = makeGsr1Shader(*image, matrix)) {
+-                    shader = std::move(filtered);
++            if (item.isOpaque && !useIsOpaqueWorkaround) {
++                if (item.upscaler == Upscaler::Gsr1) {
++                    if (auto filtered = makeGsr1Shader(*image, matrix)) {
++                        ATRACE_NAME("Grabbag GSR1");
++                        shader = std::move(filtered);
++                    }
++                } else if (item.upscaler == Upscaler::Fsr12 || item.upscaler == Upscaler::Fsr4 ||
++                           item.upscaler == Upscaler::Sharpen) {
++                    if (auto filtered = makeMobileFsrShader(*image, matrix, item.upscaler,
++                                                            item.upscalerScale)) {
++                        ATRACE_NAME(android::renderengine::upscalerName(item.upscaler));
++                        shader = std::move(filtered);
++                    }
+                 }
+             }
+ 
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
+index d4a56f5..5fa8a39 100644
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
+@@ -24,6 +24,7 @@
+ #include <compositionengine/LayerFE.h>
+ #include <compositionengine/OutputColorSetting.h>
+ #include <math/mat4.h>
++#include <renderengine/Upscaler.h>
+ #include <ui/FenceTime.h>
+ #include <ui/Transform.h>
+ 
+@@ -53,8 +54,9 @@ struct CompositionRefreshArgs {
+     // All the outputs being refreshed
+     Outputs outputs;
+ 
+-    // The primary output eligible for the optional GSR1 filter.
+-    const Output* gsr1Output{nullptr};
++    // Latch the selected filter and eligible primary output for this frame.
++    const Output* upscalerOutput{nullptr};
++    renderengine::Upscaler upscaler{renderengine::Upscaler::Off};
+ 
+     // All the layers that are potentially visible in the outputs. The order of
+     // the layers is important, and should be in traversal order from back to
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/OutputLayerCompositionState.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/OutputLayerCompositionState.h
+index 9050aa4..492dc5f 100644
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/OutputLayerCompositionState.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/OutputLayerCompositionState.h
+@@ -19,6 +19,7 @@
+ #include <compositionengine/ProjectionSpace.h>
+ #include <compositionengine/impl/HwcBufferCache.h>
+ #include <renderengine/ExternalTexture.h>
++#include <renderengine/Upscaler.h>
+ #include <ui/FloatRect.h>
+ #include <ui/GraphicTypes.h>
+ #include <ui/Rect.h>
+@@ -82,7 +83,8 @@ struct OutputLayerCompositionState {
+     bool forceClientComposition{false};
+ 
+     // Set for eligible layers on each frame, independently of geometry changes.
+-    bool useGsr1{false};
++    renderengine::Upscaler upscaler{renderengine::Upscaler::Off};
++    float upscalerScale{1.f};
+ 
+     // If true, when doing client composition, the target may need to be cleared
+     bool clearClientTarget{false};
+diff --git a/services/surfaceflinger/CompositionEngine/src/ClientCompositionRequestCache.cpp b/services/surfaceflinger/CompositionEngine/src/ClientCompositionRequestCache.cpp
+index 6e27622..062b804 100644
+--- a/services/surfaceflinger/CompositionEngine/src/ClientCompositionRequestCache.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/ClientCompositionRequestCache.cpp
+@@ -42,7 +42,8 @@ inline bool equalIgnoringSource(const renderengine::LayerSettings& lhs,
+ 
+ inline bool equalIgnoringBuffer(const renderengine::Buffer& lhs, const renderengine::Buffer& rhs) {
+     return lhs.textureName == rhs.textureName &&
+-            lhs.useTextureFiltering == rhs.useTextureFiltering && lhs.useGsr1 == rhs.useGsr1 &&
++            lhs.useTextureFiltering == rhs.useTextureFiltering && lhs.upscaler == rhs.upscaler &&
++            lhs.upscalerScale == rhs.upscalerScale &&
+             lhs.textureTransform == rhs.textureTransform &&
+             lhs.usePremultipliedAlpha == rhs.usePremultipliedAlpha &&
+             lhs.isOpaque == rhs.isOpaque && lhs.isY410BT2020 == rhs.isY410BT2020 &&
+diff --git a/services/surfaceflinger/CompositionEngine/src/Output.cpp b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+index 5c63ebd..2bbcd59 100644
+--- a/services/surfaceflinger/CompositionEngine/src/Output.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+@@ -83,7 +83,7 @@ Reversed<T> reversed(const T& c) {
+     return Reversed<T>(c);
+ }
+ 
+-bool isGsr1Eligible(const LayerFECompositionState& layer, const OutputLayerCompositionState& state,
++float getUpscalerScale(const LayerFECompositionState& layer, const OutputLayerCompositionState& state,
+                     const Rect& displayRect) {
+     if (!layer.buffer || !layer.isOpaque || layer.alpha != 1.f || layer.isSecure ||
+         layer.hasProtectedContent || layer.sidebandStream ||
+@@ -91,7 +91,7 @@ bool isGsr1Eligible(const LayerFECompositionState& layer, const OutputLayerCompo
+          layer.compositionType != Composition::CLIENT) ||
+         (layer.buffer->getUsage() & GraphicBuffer::USAGE_PROTECTED) != 0 ||
+         state.displayFrame != displayRect || displayRect.isEmpty()) {
+-        return false;
++        return 0.f;
+     }
+ 
+     switch (layer.buffer->getPixelFormat()) {
+@@ -99,7 +99,7 @@ bool isGsr1Eligible(const LayerFECompositionState& layer, const OutputLayerCompo
+         case PIXEL_FORMAT_RGBA_8888:
+             break;
+         default:
+-            return false;
++            return 0.f;
+     }
+     switch (state.dataspace) {
+         case ui::Dataspace::UNKNOWN:
+@@ -108,7 +108,7 @@ bool isGsr1Eligible(const LayerFECompositionState& layer, const OutputLayerCompo
+         case ui::Dataspace::DISPLAY_P3:
+             break;
+         default:
+-            return false;
++            return 0.f;
+     }
+ 
+     const FloatRect& crop = state.sourceCrop;
+@@ -117,15 +117,18 @@ bool isGsr1Eligible(const LayerFECompositionState& layer, const OutputLayerCompo
+     // Neighbor taps must stay inside the image. Defer partial crop support.
+     if (crop.isEmpty() || std::abs(crop.left) > 0.5f || std::abs(crop.top) > 0.5f ||
+         std::abs(crop.right - width) > 0.5f || std::abs(crop.bottom - height) > 0.5f) {
+-        return false;
++        return 0.f;
+     }
+     const bool rotated = (static_cast<uint32_t>(state.bufferTransform) & ui::Transform::ROT_90) != 0;
+     const float srcWidth = rotated ? crop.getHeight() : crop.getWidth();
+     const float srcHeight = rotated ? crop.getWidth() : crop.getHeight();
+     const float dstWidth = static_cast<float>(displayRect.width());
+     const float dstHeight = static_cast<float>(displayRect.height());
+-    return srcWidth <= dstWidth && srcHeight <= dstHeight &&
+-            (srcWidth < dstWidth - 0.5f || srcHeight < dstHeight - 0.5f);
++    if (srcWidth > dstWidth || srcHeight > dstHeight ||
++        (srcWidth >= dstWidth - 0.5f && srcHeight >= dstHeight - 0.5f)) {
++        return 0.f;
++    }
++    return rotated ? srcHeight / dstHeight : srcWidth / dstWidth;
+ }
+ 
+ struct ScaleVector {
+@@ -837,9 +840,11 @@ void Output::updateCompositionState(const compositionengine::CompositionRefreshA
+ 
+         auto& state = layer->editState();
+         const auto* frontEnd = layer->getLayerFE().getCompositionState();
+-        state.useGsr1 = refreshArgs.gsr1Output == this && frontEnd &&
+-                !layer->getLayerFE().hasRoundedCorners() &&
+-                isGsr1Eligible(*frontEnd, state, getState().displaySpace.getContent());
++        state.upscalerScale = refreshArgs.upscalerOutput == this && frontEnd &&
++                        !layer->getLayerFE().hasRoundedCorners()
++                ? getUpscalerScale(*frontEnd, state, getState().displaySpace.getContent())
++                : 0.f;
++        state.upscaler = state.upscalerScale > 0.f ? refreshArgs.upscaler : renderengine::Upscaler::Off;
+ 
+         if (mLayerRequestingBackgroundBlur == layer) {
+             forceClientComposition = false;
+@@ -1538,8 +1543,10 @@ std::vector<LayerFE::LayerSettings> Output::generateClientCompositionRequests(
+                                        .treat170mAsSrgb = outputState.treat170mAsSrgb};
+                 if (auto clientCompositionSettings =
+                             layerFE.prepareClientComposition(targetSettings)) {
+-                    clientCompositionSettings->source.buffer.useGsr1 =
+-                            realContentIsVisible && layerState.useGsr1;
++                    if (realContentIsVisible && layerState.upscaler != renderengine::Upscaler::Off) {
++                        clientCompositionSettings->source.buffer.upscaler = layerState.upscaler;
++                        clientCompositionSettings->source.buffer.upscalerScale = layerState.upscalerScale;
++                    }
+                     clientCompositionLayers.push_back(std::move(*clientCompositionSettings));
+                     if (realContentIsVisible) {
+                         layer->editState().clientCompositionTimestamp = systemTime();
+@@ -1689,7 +1696,7 @@ void Output::setTreat170mAsSrgb(bool enable) {
+ }
+ 
+ bool Output::canPredictCompositionStrategy(const CompositionRefreshArgs& refreshArgs) {
+-    if (refreshArgs.gsr1Output == this) {
++    if (refreshArgs.upscalerOutput == this) {
+         // Revalidate HWC even on the first frame after turning the filter off.
+         editState().lastOutputLayerHash = 0;
+         return false;
+diff --git a/services/surfaceflinger/CompositionEngine/src/OutputLayer.cpp b/services/surfaceflinger/CompositionEngine/src/OutputLayer.cpp
+index 8966c71..6001796 100644
+--- a/services/surfaceflinger/CompositionEngine/src/OutputLayer.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/OutputLayer.cpp
+@@ -824,7 +824,8 @@ void OutputLayer::detectDisallowedCompositionTypeChange(Composition from, Compos
+ }
+ 
+ bool OutputLayer::isClientCompositionForced(bool isPeekingThrough) const {
+-    return getState().forceClientComposition || getState().useGsr1 ||
++    return getState().forceClientComposition ||
++            getState().upscaler != renderengine::Upscaler::Off ||
+             (!isPeekingThrough && getLayerFE().hasRoundedCorners());
+ }
+ 
+diff --git a/services/surfaceflinger/CompositionEngine/src/OutputLayerCompositionState.cpp b/services/surfaceflinger/CompositionEngine/src/OutputLayerCompositionState.cpp
+index 1a3706e..c492588 100644
+--- a/services/surfaceflinger/CompositionEngine/src/OutputLayerCompositionState.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/OutputLayerCompositionState.cpp
+@@ -65,7 +65,8 @@ void OutputLayerCompositionState::dump(std::string& out) const {
+ 
+     out.append("      ");
+     dumpVal(out, "forceClientComposition", forceClientComposition);
+-    dumpVal(out, "useGsr1", useGsr1);
++    dumpVal(out, "upscaler", renderengine::upscalerName(upscaler));
++    dumpVal(out, "useGsr1", upscaler == renderengine::Upscaler::Gsr1);
+     dumpVal(out, "clearClientTarget", clearClientTarget);
+     dumpVal(out, "displayFrame", displayFrame);
+     dumpVal(out, "sourceCrop", sourceCrop);
+diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
+index e96e168..77ff141 100644
+--- a/services/surfaceflinger/SurfaceFlinger.cpp
++++ b/services/surfaceflinger/SurfaceFlinger.cpp
+@@ -2513,12 +2513,13 @@ CompositeResultsPerDisplay SurfaceFlinger::composite(
+     const auto primaryDisplay = FTL_FAKE_GUARD(mStateLock, getDefaultDisplayDeviceLocked());
+     if (primaryDisplay) {
+         const auto output = primaryDisplay->getCompositionDisplay();
+-        const bool gsr1 = mGsr1Enabled.load();
+-        // Disable layer flattening while the filter is requested. Flattened layers
+-        // can bypass the source texture entirely.
+-        output->setLayerCachingEnabled(mLayerCachingEnabled && !gsr1);
+-        if (gsr1) {
+-            refreshArgs.gsr1Output = output.get();
++        const auto upscaler = mUpscaler.load();
++        const bool enabled = upscaler != renderengine::Upscaler::Off;
++        // A flattened layer could bypass the source texture and the selected filter.
++        output->setLayerCachingEnabled(mLayerCachingEnabled && !enabled);
++        if (enabled) {
++            refreshArgs.upscalerOutput = output.get();
++            refreshArgs.upscaler = upscaler;
+         }
+     }
+     const auto& displays = FTL_FAKE_GUARD(mStateLock, mDisplays);
+@@ -5669,23 +5670,34 @@ status_t SurfaceFlinger::doDump(int fd, const DumpArgs& args, bool asProto) {
+         using Type = renderengine::RenderEngine::RenderEngineType;
+         const bool supported = type == Type::SKIA_GL || type == Type::SKIA_GL_THREADED ||
+                 type == Type::SKIA_VK || type == Type::SKIA_VK_THREADED;
++        using renderengine::Upscaler;
++        using renderengine::upscalerName;
+         const auto command = args.size() == 2 ? String8(args[1]) : String8("status");
+-        if (args.size() > 2 || (command != "status" && command != "off" && command != "gsr1")) {
+-            dprintf(fd, "usage: --grabbag-upscaler [status|off|gsr1]\n");
+-            return BAD_VALUE;
+-        }
+-        if (command == "gsr1" && !supported) {
+-            dprintf(fd, "GSR1 requires Skia RenderEngine\n");
+-            return INVALID_OPERATION;
++        if (args.size() <= 2 && command == "modes") {
++            dprintf(fd, "modes=off");
++            if (supported) {
++                for (const auto mode : renderengine::kUpscalers) {
++                    if (mode != Upscaler::Off) dprintf(fd, ",%s", upscalerName(mode));
++                }
++            }
++            dprintf(fd, "\n");
++            return NO_ERROR;
+         }
+-        if (command != "status") {
+-            const bool enable = command == "gsr1";
+-            if (mGsr1Enabled.exchange(enable) != enable) {
+-                scheduleRepaint();
++        if (args.size() <= 2) {
++            if (command == "status") {
++                dprintf(fd, "mode=%s supported=%d\n", upscalerName(mUpscaler.load()), supported);
++                return NO_ERROR;
++            }
++            for (const auto mode : renderengine::kUpscalers) {
++                if (command != upscalerName(mode)) continue;
++                if (mode != Upscaler::Off && !supported) return INVALID_OPERATION;
++                if (mUpscaler.exchange(mode) != mode) scheduleRepaint();
++                dprintf(fd, "mode=%s supported=%d\n", upscalerName(mUpscaler.load()), supported);
++                return NO_ERROR;
+             }
+         }
+-        dprintf(fd, "mode=%s supported=%d\n", mGsr1Enabled.load() ? "gsr1" : "off", supported);
+-        return NO_ERROR;
++        dprintf(fd, "usage: --grabbag-upscaler [status|modes|off|bilinear|gsr1|fsr12|fsr4|sharpen]\n");
++        return BAD_VALUE;
+     }
+ 
+     if ((uid != AID_SHELL) &&
+diff --git a/services/surfaceflinger/SurfaceFlinger.h b/services/surfaceflinger/SurfaceFlinger.h
+index af43e91..55edb7a 100644
+--- a/services/surfaceflinger/SurfaceFlinger.h
++++ b/services/surfaceflinger/SurfaceFlinger.h
+@@ -40,6 +40,7 @@
+ #include <gui/LayerState.h>
+ #include <layerproto/LayerProtoHeader.h>
+ #include <math/mat4.h>
++#include <renderengine/Upscaler.h>
+ #include <renderengine/LayerSettings.h>
+ #include <serviceutils/PriorityDumper.h>
+ #include <system/graphics.h>
+@@ -680,7 +681,7 @@ private:
+     // make calls to sys prop each time.
+     bool mKernelIdleTimerEnabled = false;
+     // Show spinner with refresh rate overlay
+-    std::atomic<bool> mGsr1Enabled{false};
++    std::atomic<renderengine::Upscaler> mUpscaler{renderengine::Upscaler::Off};
+ 
+     bool mRefreshRateOverlaySpinner = false;
+     // Show render rate with refresh rate overlay
+-- 
+2.43.0
+

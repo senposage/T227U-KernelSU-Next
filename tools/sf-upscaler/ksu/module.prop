@@ -1,6 +1,6 @@
 id=grabbag_gsr1
-name=GrabBag GSR1 for T227U
-version=0.3-test
-versionCode=3
+name=GrabBag Scalers for T227U
+version=0.4-test
+versionCode=4
 author=GrabBag
-description=Optional GSR1 scaling for the pinned T227U LineageOS 21 TD GSI. Starts Off.
+description=Runtime scaler comparison for the pinned T227U LineageOS 21 TD GSI. Starts Off.
