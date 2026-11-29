@@ -20,6 +20,12 @@
 - Keep T225 and T227U packaging model-specific and keep Kernel Adiutor's
   grabbag changes separate from Suez. Put local test packages on E: and
   record the exact artifacts presented for testing.
+- AnyKernel's recovery setup may replace its prepended tool PATH with the
+  mounted ROM's `init.environ.rc` PATH. Pin ramdisk unpack and repack to
+  `"$BIN/busybox" cpio` and keep MagiskBoot pinned to its bundled path.
+  Test both clean installs and reflashes with the ROM/recovery cpio first
+  on PATH. Include a repacked ramdisk with a normal `.` directory entry.
+  TWRP Toybox 0.8.4 returns EEXIST on that entry, even on a fresh directory.
 - Validate every code change through its normal entry point. Trace and test
   the changed function and affected callers, callees, and competing writers.
   Record the actual checks and evidence in Markdown.

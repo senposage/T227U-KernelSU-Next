@@ -1799,3 +1799,17 @@ itself is needed to identify the cause. The installer sets
   recovery banners. Neither original run logged the resolution, so
   this is a verified mechanism and not proof of either run's selection.
   The retry package avoids the lookup by using the bundled binary.
+
+### T225 retry confirmed
+
+- The reporter confirmed that the BusyBox-pinned retry cleared the
+  recovery failure. The tested package and the replacement
+  `GrabBag-T225.zip` have the same SHA-256
+  `582a05f10ed7af383aa3e94824ee948535b295af30105398b68b55b0780810e1`.
+  The `Image.gz` payload matched the rechecked 481 kernel and 42 peer
+  CRC build. The installer was replayed again with the captured
+  ramdisk and the conflicting Toybox tool on PATH. Boot, radio and
+  tuning results require their own reports.
+- The packaging instructions now retain the tool-path guard and
+  the clean install and reflash checks. The kernel image, DTB,
+  Manager APK and AnyKernel core were reused without a rebuild.

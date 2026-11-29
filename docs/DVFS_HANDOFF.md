@@ -17,10 +17,9 @@ reported its requested bins without reaching those physical
 clocks, so record the hardware measurements before claiming the
 T225 bins work. No SM-T225 device was connected during packaging.
 
-The latest tester attempt stopped at `cpio: .: File exists` before
-touching vendor RamPlus or writing boot. Toybox 0.8.6 reproduced the
-error with the tester's captured archive. The retry ZIP pins the known
-working bundled BusyBox for unpack and repack. The exact kernel, DTB and
-Manager APK match the previously distributed ZIP. File-backed installer
-and native BusyBox validation passed. The next checkpoint is a flash
-and boot on the affected T225.
+The reporter confirmed that the T225 retry cleared the original
+`cpio: .: File exists` failure. The installer pins the bundled
+BusyBox for ramdisk unpack and repack because AnyKernel's ROM
+environment import can replace the original tool PATH. The exact
+kernel, DTB, and Manager APK match the previously distributed ZIP.
+Boot and radio checks beyond the installer report remain open.
