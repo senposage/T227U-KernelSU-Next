@@ -30,3 +30,6 @@
   PPM, thermal policy, or hotplug overwrites the request as relevant. Source,
   compile, and test-harness checks cannot establish a physical clock. Label
   a build awaiting such testing as a test candidate.
+
+- Use GrabBag 22X and `grabbag-22x-*` tags for shared releases. Use
+  model-specific tags for kernel releases.
