@@ -570,3 +570,34 @@ the verified 0.3-test revision. The exact source diff is
   ELF SHA-256
   `1e31b5bbcd35451047edcf4533275625ee8357df569baa8119ddf81237b83347`.
   ELF build ID `332e6b67dceba7bf4b6a8e0dd56832f7`.
+
+### 2026-11-28 live Asphalt scaler benchmark
+
+The 0.4-test binary booted with SHA-256
+`1e31b5bbcd35451047edcf4533275625ee8357df569baa8119ddf81237b83347`
+and advertised all six modes. With KA 277's overlay active, each mode
+ran for 90.67 to 90.84 seconds in the same post-race demo. The app process,
+BLAST layer, and 1237 x 738 crop to 1340 x 800 display stayed fixed.
+Android Game Mode reported Standard with a saved Custom 80% value.
+Off used DEVICE composition. Each GPU mode reported its requested filter
+with CLIENT composition before and after its timed window. The original
+Mobile FSR 4-tap selection was restored.
+
+| Mode | FPS | p95 frame | Median GPU load | Median CPU temperature |
+| --- | ---: | ---: | ---: | ---: |
+| Off | 29.3 | 50.1 ms | 91.5% | 77.3 C |
+| GSR1 | 24.6 | 83.1 ms | 100% | 76.7 C |
+| Mobile FSR 4-tap | 24.7 | 83.1 ms | 100% | 74.7 C |
+| GPU bilinear | 30.5 | 50.1 ms | 93% | 74.1 C |
+| Mobile FSR 12-tap | 23.2 | 83.2 ms | 100% | 73.4 C |
+| Sharpen only | 27.9 | 83.0 ms | 100% | 72.1 C |
+
+The GPU clock median was 1000 MHz in every mode. Off and GPU bilinear
+gave the strongest frame pacing in this pass. Sharpen only had the
+highest throughput of the enhancement filters with similar p95 to
+the other enhancements. Mode windows ran sequentially and were not
+locked to the same replay phase. This is a live performance comparison
+without an image-quality score.
+
+Raw presentation timestamps, telemetry, the collector, and the report
+are in the Windows workspace directory `scaler-demo-90s-20261129004347Z`.
