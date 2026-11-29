@@ -1704,3 +1704,37 @@ tests passed with unconditional extraction. The failing archive
 itself is needed to identify the cause. The installer sets
 `do.cleanuponabort=0`, so the tester can pull
 `/tmp/anykernel/split_img/ramdisk.cpio` before leaving recovery.
+
+### No-PC ramdisk capture and previous ZIP comparison
+
+- Recompared the local copy of the known-good `T225-grabbagkernel.zip`
+  and current `GrabBag-T225.zip`. Every entry and the ZIP hash match.
+  Against `T225-3.zip`, the changed files are the recovery updater
+  (quoted ZIP path), `anykernel.sh`, and the Magisk restoration
+  helper. The extraction core, BusyBox, MagiskBoot, kernel and DTB
+  match. The updater clears its work directory at the start of each
+  attempt, including retries after a failure that preserved it.
+- The earlier `T225-3.zip` log shows a 15,891,359-byte embedded
+  kernel and reaches the original-init restore error. The newer
+  log shows a 16,821,674-byte embedded kernel, matching the size
+  of the packaged Image.gz, and stops during cpio extraction.
+  Neither logged attempt reaches RamPlus or the boot write. A
+  successful installer run can repack and replace the stored
+  ramdisk. The logs do not identify which operation wrote the
+  current boot image or why its extraction fails.
+- `anykernel/diagnostics/capture-ramdisk.sh` is a standalone
+  TWRP updater for `E:/T225-CPIO.zip`. Its SHA-256 is
+  `348ded1bafb74c12849b8d7031d79488e253e47dc096e664359d0156f3cb08f1`.
+  It prefers the retained AnyKernel cpio when available and otherwise
+  reads and unpacks the current boot partition with the release tools.
+  It writes a private `T225-CPIO-*.tgz` to Downloads with the cpio,
+  its hash, and an entry listing. It only reads boot and does not
+  run the kernel installer.
+- Checked the ZIP and its shell syntax. Invoked the packaged updater
+  with the TWRP arguments on a rooted T227U and a ZIP path with spaces.
+  The report and ramdisk were accessible under Downloads and the boot
+  partition hash matched before and after. Exercised the saved-file
+  branch with a fixture and checked byte-identical capture. Ordinary
+  and duplicate directory entries for `.` both extracted with the
+  release BusyBox. The affected T225 and its TWRP execution remain
+  unverified.
