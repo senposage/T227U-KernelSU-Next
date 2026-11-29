@@ -1671,3 +1671,36 @@ SM-T225 source 210656280. Build command and warnings are recorded in
   `tools/restore-magisk.sh` beside `ak3-core.sh`. Host cases
   passed. A retry on the tester's actual recovery and boot image
   is pending.
+
+## 2026-11-28 · SM-T225 recovery ramdisk extraction on an upgrade
+
+The supplied recovery log shows SM-T225 on T225XXSBEYE4 and TWRP
+3.7.1_12-1. TWRP opened the corrected GrabBag-T225.zip and MagiskBoot
+parsed the existing Samsung v2 boot image. BusyBox cpio then reported
+`.: File exists` and AnyKernel returned error 1 during `dump_boot`.
+This occurs before the Magisk restore helper, KernelSU detection, the
+vendor RamPlus change, and the boot partition write.
+
+The tester's known-good GitHub asset T225-grabbagkernel.zip and
+GrabBag-T225.zip are both 36,123,732 bytes with SHA-256
+`37388bd0dcd836ce18486e50a58275d5ddda1796c2ac5837c692b3dd2f86bb8b`.
+The older T225-3.zip also carries the byte-identical kernel, DTB,
+BusyBox, MagiskBoot, and AnyKernel core. Its updater differs only
+in quoting the sideload path. Its Magisk helper path differs after
+the failing call.
+
+The prior log read a 1,471,245-byte compressed ramdisk with boot
+header ID `b09b16509ebe679ffcf5d9b62dfb95aac87a00c60`. The latest
+log read a 1,470,121-byte compressed ramdisk with boot header ID
+`6c561b56f6d0611a12d718e8955c64354989896b`. The latest embedded
+kernel length of 16,821,674 matches the distributed Image.gz length.
+That is consistent with a reflash of a device already running the
+build. Confirm the input bytes against the actual boot archive.
+
+The exact bundled BusyBox extracted fixtures containing an ordinary
+root entry, duplicated root entries, and no root entry on a T227U
+with the correct file permissions and symlink targets. The same
+tests passed with unconditional extraction. The failing archive
+itself is needed to identify the cause. The installer sets
+`do.cleanuponabort=0`, so the tester can pull
+`/tmp/anykernel/split_img/ramdisk.cpio` before leaving recovery.
