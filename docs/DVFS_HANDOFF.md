@@ -1,5 +1,18 @@
 # Active T227U CPU DVFS handoff
 
+## Latest finding on build #60
+
+Both Reflex and schedutil request the low bins. The live SSPM PVT
+table has sixteen slots per cluster, while Linux exposes 18 big and
+21 little rows. A forced Linux slot 15 read as 1085/846 MHz in Linux
+and measured 899.5/399.875 MHz by PLL. Forcing Linux's first idle
+bins sent indexes 17/20 via PPM and wrapped them to 1/4 in firmware.
+The #60 feedback fix preserves Linux policy bounds across that wrap.
+The shared request, active table and readback still need a consistent
+slot mapping. Preserve the user's requested boot behavior, opt-in
+ceilings and PPM protection when validating the next change. See the
+November 29 entry in `RUNTIME_TEST_LOG.md` for the trace and test bounds.
+
 ## User expectations
 
 Keep the pre-#56 SSPM table layout and actual clock request path. Fix the

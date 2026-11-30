@@ -919,3 +919,42 @@ it was tested here.
 - v1.3 was installed and checked through the UI. Local artifact
   `E:/FSR-Opt.apk` SHA-256
   `b9088b9e40d8087a9a1f2785d8bc6487fe01acc3dcf8e8444c8b822dffbac259`.
+
+## 2026-11-29 · Build #60 Reflex and schedutil low-frequency residency
+
+- Running SM-T227U kernel `4.19.191-28847731-abT227USQSCEYE2 #60`
+  from `bc5a6454c`. Both policies exposed normal 900/400 MHz minima
+  and opt-in 2600/2300 MHz maxima. PPM traced the same bounds
+  throughout the governor A/B. The hard-user and UT frequency limit
+  controls had no forced indexes.
+- Both governors requested the 900/400 MHz minima. The five-second
+  Reflex window reported 79.6% big and 86.9% little idle time. Linux
+  frequency residency remained at 2550 MHz and above on big and
+  1900 MHz and above on little. The schedutil window reported
+  97.5% big and 98.0% little idle time with the same high residency
+  ranges. This is an idle-path diagnosis. The windows differed in
+  system activity, so they do not rank the governors.
+- The shared `mt_cpufreq_set_by_wfi_load_cluster()` clamps requests
+  to index 15 of the expanded Linux table (1085/846 MHz), then
+  `cpuhvfs_set_dvfs()` writes a four-bit firmware slot index.
+  `cpuhvfs_pvt_tbl_create()` loads a separate sixteen-row PVT table
+  into SRAM. Live SRAM showed 2501 to 900 MHz big and 1800 to 400 MHz
+  little, alongside the 18-row and 21-row Linux tables. WFI and PPM
+  need a consistent translation at that boundary.
+- A temporary limit through the supported KA proc interface pinned
+  both clusters to slot 15. Firmware returned slot 15 for both.
+  Linux displayed 1085/846 MHz, while PLL readback stayed at
+  899500/399875 kHz. Pinning the published 900/400 MHz rows put
+  indexes 17/20 in the PPM mailbox. Firmware returned 1/4, Linux
+  displayed 2550/1900 MHz, and PLL readback settled at
+  2382000/1401500 kHz. The #60 guard kept the Linux limits intact
+  while the firmware still wrapped the requests. The direct sysfs
+  ceiling write was blocked by the tablet's read-only file mode.
+- Restored and read back Reflex on both clusters, the 900/400 MHz
+  floors, and the 2600/2300 MHz ceilings. No kernel build or code
+  change was made.
+- Raw captures in the Windows workspace:
+  `reflex-downclock-20261129-201946.log`,
+  `gov-idle-ab-20261129-202029.log`,
+  `gov-sspm-lowbins-proc-20261129-202316.log`, and
+  `gov-sspm-table-20261129.log`.
