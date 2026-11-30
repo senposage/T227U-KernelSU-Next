@@ -1107,3 +1107,13 @@ workspace.
   t227u-charge-continuation-20261130-012452.log,
   t227u-charge-acc-20261130-012527.log and
   t227u-charge-policy-20261130-012544.log.
+
+The 2026-11-20 capture provides a historical example of the 500
+mA override. In runtime-audit-20261120-1430/dmesg-root.txt
+(Windows workspace), lines 5397 and 5404 show accd.sh writing
+500000 to both master-charger current properties. At line 5450
+the charging algorithm reports both overrides and both effective
+limits as 500 mA. The #62 recheck at 60% found only the ACC
+charge-disable writes in the live ring buffer. The historical
+writer is confirmed. Recurrence on #62 after charging resumes
+remains unverified.
