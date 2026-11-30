@@ -1049,3 +1049,28 @@ sweep. The tunable is shared across both clusters on this build.
 Restored weight 1000. No code, build or stored KA settings changed.
 Raw log: `reflex-latency-sweep-20261129-211611.log` in the Windows
 workspace.
+
+## 2026-11-29 · T227U build #62 live video-feed charging budget
+
+- The tablet was running `#62` with the live-view app in front and
+  the battery at 39% and 29 °C. Android reported USB powered,
+  500 mA at 5 V. MT6370 detected SDP / Standard USB Host.
+- MT6370 register logs showed 500 mA AICR and ICHG, 4200 mV MIVR,
+  150 mA IEOC, and 4380 mV charge voltage. The master charger
+  exposed 500 mA for both input current limit and charge current
+  limit. Measured VBUS was 4.815–4.853 V, giving a theoretical
+  2.41–2.43 W limit before conversion losses.
+- All 12 battery-current readings were negative. Average net
+  current was -133.1 mA at about 3.81 V. Range was -402.3 to
+  -56.5 mA. The video-feed load was drawing supplemental power
+  from the battery while Android displayed Charging.
+- Battery-current cooling was inactive (65535 sentinel, all states
+  zero). The adaptive charge current input and battery caps were
+  zero, and PPM thermal budget was zero and inactive. High-voltage
+  charging was enabled as a capability but inactive on the SDP link.
+- Live DT values were 500 mA SDP, 1550 mA input and 2000 mA
+  battery charge target for the normal dedicated charger profile,
+  and 1500 mA for a charging downstream port. The dedicated
+  profile was inactive during measurement. No settings were changed.
+- Raw capture: `t227u-charge-feed-20261129-213251.log` in the
+  Windows workspace.
