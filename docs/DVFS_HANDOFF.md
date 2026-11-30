@@ -79,10 +79,13 @@ for each cluster in Kernel Adiutor. The requested minimums default to
 
 T227U build #61 is `E:/T227-61.zip` and is staged in Downloads.
 Its shared C65 slot map reserves slot 0 for the opt-in peak and
-preserves the lower firmware slots 2–15. Verify PLL and PMU clocks
-at both peaks with schedutil and Reflex. Verify PPM can clamp the
-requests and that they return after the test cap clears. See the
-latest `BUILD_LEDGER.md` entry for the exact ZIP and verification status.
+preserves the lower firmware slots 2–15. The device booted. PLL and
+PMU confirmed the idle and intermediate mappings under both governors,
+and a PPM cap held and released as requested. Under an unrestricted
+budget and SSPM slot 0, Linux reports 2600/2300 MHz, but the physical
+PLL and PMU checks still fail the peaks. Trace firmware divider and
+PLL application before making a release claim. Runtime captures are
+recorded in `RUNTIME_TEST_LOG.md`.
 
 ### Previous #60 candidate
 

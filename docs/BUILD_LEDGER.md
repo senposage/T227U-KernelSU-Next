@@ -1732,4 +1732,6 @@ host build as evidence of physical peak attainment.
   Image.gz SHA-256 is
   `14ff7fd2d3841d6359caccf695a50768ae3acef9628be93c4bb04db45b83792c`.
   QA lives under `/home/legit-su/t227u-sspm61-qa.rpqtnM`.
-  Live verification is pending the user's flash.
+  The live flash passed. Reported and measured idle and intermediate
+  steps aligned, and PPM arbitration passed. Physical peak validation
+  failed. See the `RUNTIME_TEST_LOG.md` 2026-11-29 results.

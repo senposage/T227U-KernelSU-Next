@@ -958,3 +958,39 @@ it was tested here.
   `gov-idle-ab-20261129-202029.log`,
   `gov-sspm-lowbins-proc-20261129-202316.log`, and
   `gov-sspm-table-20261129.log`.
+
+## 2026-11-29 · Build #61 hardware validation
+
+- TWRP installed `T227-61.zip` with updater `RC=0`. Android completed
+  boot on `#61`, source `e4e4fc3d0`. The running Linux and SSPM PVT
+  table entries matched across all 16 slots per cluster. The raw
+  PVT contains 2600/2300 MHz in slot 0 with both dividers set to 1,
+  2501/1800 MHz in slot 1, and 900/400 MHz in slot 15.
+- Reflex and schedutil both reached 899500/399875 kHz by PLL when
+  Linux and SSPM selected idle slot 15. Intermediate requests
+  of 1617000/1138000 kHz held PLL reads of 1616000/1137500 kHz.
+  PMU independently measured approximately 1.61/1.14 GHz at those
+  intermediate requests. These verify representative lower slots
+  and the shared floor mapping.
+- Explicit opt-in selected slot 0 for both clusters, and the PPM
+  mailbox was `0:0` for both under a pinned peak. The thermal budget
+  reported zero and inactive. Linux reported 2600/2300 MHz during
+  the test. The pinned schedutil workloads measured approximately
+  1.61/0.59 GHz by PMU. Reflex measured approximately 1.61/1.80 GHz.
+  Those runs did not reach the requested physical peaks.
+- A temporary PPM hard cap held Linux at 1944/1226 MHz and returned
+  PLL 1943000/1225500 kHz, confirmed by PMU. Clearing the cap returned
+  software peak requests and firmware slot 0. Original governor
+  settings and requested limits were restored.
+- A stock-to-peak test on one cluster at a time also showed firmware
+  slot 0 while a PLL could retain an earlier operating point. A
+  separate capture under the user's live Reflex settings observed
+  Linux 2600/2300 MHz and repeated PLL results of 1300000/574750 kHz.
+  The ratios are consistent with dividing the peak VCO values by
+  2 and 4 respectively, despite the divide-by-one PVT entries.
+  SSPM's PLL transition and divider application remain unverified.
+  Preserve this build as a test candidate. It verifies the lower
+  slot and PPM fix. Physical peak validation failed.
+- Evidence in the Windows workspace directory
+  `sspm61-live-20261129-203547`: `recovery.log`,
+  `clock-test.log`, `adjacent-peak.log`, `user-peak-readback.log`.
