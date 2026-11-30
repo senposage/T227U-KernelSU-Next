@@ -1117,3 +1117,49 @@ limits as 500 mA. The #62 recheck at 60% found only the ACC
 charge-disable writes in the live ring buffer. The historical
 writer is confirmed. Recurrence on #62 after charging resumes
 remains unverified.
+
+### ACC current control returned to the vendor driver
+
+- User requested removing the ACC current cap and letting the vendor
+  driver choose current. On T227U build #62 (kernel source bc0c75dae,
+  T227-62.zip), ACC v2023.10.16 (202310160) was reloaded with a
+  one-line change in /data/adb/modules/acc/misc-functions.sh, line 44.
+  /data/adb/vr25/acc resolves to that module directory. In
+  apply_on_plug(), the current-entry expansion changed from a fallback
+  to the auto-discovered cache to only explicitly configured entries.
+  The exact diff is below. The user profile has maxChargingCurrent=().
+  This lets the vendor manage both currents without writing a fixed
+  override on ACC's active charging loop or on daemon exit.
+
+~~~diff
+-    ${maxChargingCurrent[@]:-$([ .$arg != .default ] || cat $TMPDIR/ch-curr-ctrl-files 2>/dev/null || :)}
++    ${maxChargingCurrent[@]-}
+~~~
+
+- Validated the installed file with Android sh -n and reloaded ACC
+  through its own daemon controller and service entry point. Original
+  backup on the tablet:
+  /data/adb/vr25/acc-data/misc-functions.sh.before-vendor-current-20261130-012948.
+  Original SHA-256 9b610729c04a855c83fda8b0e8e437d1ca4d5098dbf5e7ecdbb164c377a3baca.
+  Installed SHA-256 496675bf276e35a6d26889f2435726ec259a778cdbe92f897cb6d302f98845c4.
+- Cleared the two stale current overrides with the driver's native -1
+  sentinel on mtk-master-charger. The input sysfs write reported EINVAL
+  despite applying. The charge-current write returned success. The
+  kernel logged both setters with -1 and then repeatedly reported
+  chg1:-1,-1,1550,2000, confirming both manual slots were cleared.
+- Used a disposable copy of the ACC profile with 61% pause and 60%
+  resume for six active charging samples under the same adapter.
+  ACC's trace exercised set_ch_curr - and apply_on_plug default.
+  No ACC current override was written during the active window.
+  MT6370 measured 1.85–1.90 A IBUS at 4.475–4.675 V, about 8.3–8.9 W.
+  Battery gauge net current was +1.65 to +1.78 A. The sysfs programmed
+  currents read 3.0 A input and 2.7 A charge in the snapshots and
+  are separate from the physical current measurements.
+- Restored the original 60% pause and 55% resume by restarting ACC
+  with the unchanged production config. Config SHA-256
+  becbede103967489a2c8add771085e2d6fbb4afb17abb2dfb5fd539cd0575182.
+  Verified the daemon running, current_cmd 0 1 and Not charging at
+  60%. No kernel, charger safety limits, or APK changes. The ACC
+  module file is persistent across a reboot. No reboot was done and
+  reinstalling ACC can replace this file. Raw capture in the Windows
+  workspace: t227u-acc-vendor-current-20261130.log.
