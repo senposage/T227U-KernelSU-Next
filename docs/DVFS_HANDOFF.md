@@ -189,3 +189,12 @@ build. The attached SkSL compiled on Android's hardware renderer,
 and a flat-field probe reproduced and isolated a zero-denominator
 case in mode 3. See the latest section of `GSI_UPSCALER.md` for
 the corrected component build and runtime design.
+
+### Build #62 Reflex idle guard
+
+A #61 live probe confirmed the local idle CPU could supply a
+2600 MHz floor to the cluster with zero utilization and demand.
+`E:/T227-62.zip` adds the idle guard to the local case and keeps
+the current latency tunable. Validate local-idle suppression at
+weight 1000 on #62, check runnable work still boosts, and restore
+the user's weight. See the build ledger for hashes and QA paths.

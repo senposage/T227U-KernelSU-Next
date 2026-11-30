@@ -131,7 +131,8 @@ static unsigned long sugov_reflex_util(struct sugov_cpu *sg_cpu,
 
 	if (likely(!is_reflex_governor(policy->governor)))
 		return util;
-	if (sg_cpu->cpu != smp_processor_id() && idle_cpu(sg_cpu->cpu))
+	/* Idle accounting can call the governor from this CPU, too. */
+	if (idle_cpu(sg_cpu->cpu))
 		return util;
 
 	cap = uclamp_rq_util_with(cpu_rq(sg_cpu->cpu), max, NULL);

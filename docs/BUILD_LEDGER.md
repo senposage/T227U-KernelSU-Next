@@ -1743,3 +1743,37 @@ Use the already flashed ZIP and source `e4e4fc3d0` for the model-specific
 `grabbag-t227u-build61` prerelease. Publish the downclock and PPM fix
 with the known gap between reported and measured OC peaks. The release
 uses the tested artifact without a rebuild.
+
+## 2026-11-29 · T227U Reflex local-idle test build #62
+
+- The user asked to verify the suspected idle-core floor before
+  changing Reflex. On #61 the live kprobe captured idle CPU 2
+  with zero scheduler utilization and zero sampled demand adding
+  a 2600 MHz floor, followed 52 microseconds later by a 2600 MHz
+  cluster request. The default-weight trace contains 14 instances
+  of a 2600 MHz floor with zero input util. Both probe events were
+  removed and the user's weight 25 was restored. Evidence is
+  `reflex-local-idle-probe-20261129-212010.log` in the Windows workspace.
+- `sugov_reflex_util()` in `kernel/kernel/sched/cpufreq_schedutil.c`
+  now applies the existing `idle_cpu()` check to local and remote
+  CPUs. Idle calls retain the baseline utilization and any floor
+  already accumulated from other CPUs. Runnable Reflex, schedutil
+  and governor timing and weight defaults keep their prior path.
+- Tested the actual old and new functions in a host harness using
+  local and remote idle and runnable states, baseline I/O boost,
+  a utilization clamp, and schedutil. Linked ARM64 shows the idle
+  check before the demand and floor calculations.
+  Harness is under `/home/legit-su/t227u-reflex-unit.e6L5jD`.
+- Built on `codex/t227u-kernel-bringup` with Android Clang 11.0.1,
+  existing output `/home/legit-su/t227u-public-repro-build` and
+  config SHA-256
+  `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+  Log is `/home/legit-su/t227u-20261129-reflex-idle-b62-build.log`.
+  The 203-symbol vendor CRC gate, seven module import checks
+  and a captured-ramdisk boot image repack passed.
+- Test ZIP `E:/T227-62.zip`, SHA-256
+  `9cdfdddc637dc95b8553ac0bc5b44514a8f36bb48947bfc75e72576f41d194a0`.
+  Image SHA-256
+  `416f6a39b2367444284ac4a6a9fea9e8108fa2d2404351a8649587e77cd569c7`.
+  QA is under `/home/legit-su/t227u-reflex62-qa.Q4dFjV`. Live #62
+  idle trace, eligible wakeup boost, and game testing are pending.
