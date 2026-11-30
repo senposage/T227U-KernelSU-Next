@@ -1028,3 +1028,24 @@ and the separate physical OC peak limitation both apply to the release.
 - Restored Reflex on both clusters and `latency_weight=1000`.
   No build or source change. Raw capture is
   `reflex-big-idle-20261129-211403.log` in the Windows workspace.
+
+### Reflex latency-weight sweep
+
+On T227U #61, a short idle sweep interleaved the default weight
+with 125, 50 and 25. The reader was pinned to the little cluster.
+Big utilization stayed at 1–3% during the sweep.
+
+| Reflex weight | Time at 900 MHz big | Median big PLL |
+| --- | ---: | ---: |
+| 1000, first and last | 12.7% / 7.8% | 1300 MHz |
+| 125 | 21.3% | 1058.5 MHz |
+| 50 | 9.4%, with 80.2% at 979 MHz | 978.5 MHz |
+| 25 | 92.7% | 899.5 MHz |
+
+Weight 25 is a test point for big idle. It still put the little
+cluster mostly at a reported 745 MHz rather than its 400 MHz floor.
+Interactive latency and game performance were not tested in this
+sweep. The tunable is shared across both clusters on this build.
+Restored weight 1000. No code, build or stored KA settings changed.
+Raw log: `reflex-latency-sweep-20261129-211611.log` in the Windows
+workspace.
