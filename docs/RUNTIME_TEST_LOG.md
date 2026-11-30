@@ -1003,3 +1003,28 @@ kernel's `cpuinfo_cur_freq`, which the MediaTek driver resolves through
 the reported OPP index. One paired read showed 2600/2300 MHz from the
 overlay's source and 2279/1799 MHz from the PLL. The game-test result
 and the separate physical OC peak limitation both apply to the release.
+
+### Build #61 natural idle and Reflex latency floor
+
+- Measured four short idle windows with the readout process pinned
+  to the little cluster. The big cluster was 97.8–98.6% idle in all
+  four windows. Linux kept the 900/400 MHz minimums and
+  2600/2300 MHz maximums. PPM reported zero thermal budget and inactive.
+- Default Reflex (`latency_weight=1000`) recorded 23.3% and 15.2%
+  big-cluster residency at 900 MHz on two runs. Median of the eight
+  physical PLL samples per run was 1300 MHz in both.
+- Reflex with `latency_weight=0` recorded 88.9% big residency at
+  900 MHz, and schedutil on the big cluster recorded 87.5%. Both had
+  a physical median of 899.5 MHz. The readout task also loaded the
+  little cluster slightly, so the little-cluster figures were
+  collected for context.
+- The switch in residency tracks the Reflex speed floor. In the
+  backport, `sugov_reflex_util()` skips a remote idle CPU but can
+  still contribute a speed floor from the local idle CPU. The
+  floor can also rise on short wakeups or samples with no idle
+  time. This A/B isolates the floor but does not distinguish those
+  individual triggers. Trace the active CPU and floor selection
+  before changing the governor.
+- Restored Reflex on both clusters and `latency_weight=1000`.
+  No build or source change. Raw capture is
+  `reflex-big-idle-20261129-211403.log` in the Windows workspace.
