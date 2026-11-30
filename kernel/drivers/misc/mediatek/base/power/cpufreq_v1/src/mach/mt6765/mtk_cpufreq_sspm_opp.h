@@ -3,19 +3,13 @@
 #define _MT6765_SSPM_OPP_H
 
 /*
- * SSPM's PVT table and log indexes allow sixteen rows per cluster.
- * Retain the OC bins, the first factory row, and the lowest idle row.
- * Negative entries denote the manually controlled OC voltages.
+ * C65 gets one opt-in OC slot per CPU cluster. Keep the factory ceiling
+ * in slot 1 and keep factory slots 2 through 15 at their original indexes.
+ * The factory slot 1 is the only row displaced. CCI and other bins are
+ * unchanged.
  */
-static const signed char mt6765_l_factory_rows[NR_FREQ] = {
-	-1, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
-};
-
-static const signed char mt6765_ll_factory_rows[NR_FREQ] = {
-	-1, -1, -1, -1, -1, 0, 2, 4, 6, 7, 9, 10, 11, 12, 14, 15,
-};
-
-static inline int mt6765_sspm_oc_count(unsigned int id, unsigned int level)
+static inline unsigned int mt6765_c65_source_offset(unsigned int id,
+						     unsigned int level)
 {
 	if (level != CPU_LEVEL_3)
 		return 0;
@@ -26,13 +20,31 @@ static inline int mt6765_sspm_oc_count(unsigned int id, unsigned int level)
 	return 0;
 }
 
-static inline int mt6765_sspm_factory_row(unsigned int id, unsigned int level,
-					unsigned int slot)
+static inline unsigned int mt6765_sspm_oc_count(unsigned int id,
+						unsigned int level)
 {
-	if (!mt6765_sspm_oc_count(id, level))
-		return slot;
-	return id == MT_CPU_DVFS_L ? mt6765_l_factory_rows[slot] :
-					mt6765_ll_factory_rows[slot];
+	return !!mt6765_c65_source_offset(id, level);
+}
+
+static inline int mt6765_sspm_factory_row(unsigned int id, unsigned int level,
+					 unsigned int slot)
+{
+	if (mt6765_sspm_oc_count(id, level) && slot < 2)
+		return (int)slot - 1;
+
+	return slot;
+}
+
+static inline unsigned int mt6765_sspm_source_row(unsigned int id,
+						  unsigned int level,
+						  unsigned int slot)
+{
+	int factory = mt6765_sspm_factory_row(id, level, slot);
+
+	if (factory < 0)
+		return 0;
+
+	return mt6765_c65_source_offset(id, level) + factory;
 }
 
 #endif

@@ -285,6 +285,7 @@ int Ripi_cpu_dvfs_thread(void *data)
 
 		if (!num_log)
 			continue;
+
 		if (num_log > MAX_LOG_FETCH)
 			num_log = MAX_LOG_FETCH;
 
@@ -1303,8 +1304,6 @@ int cpuhvfs_set_dvfs(int cluster_id, unsigned int freq)
 		int limit = READ_ONCE(p->idx_opp_ppm_limit);
 		int base = max(limit, READ_ONCE(p->idx_opp_ppm_base));
 
-		if (freq_idx < 0)
-			freq_idx = limit;
 		freq_idx = clamp(freq_idx, limit, base);
 	}
 #endif
@@ -1663,7 +1662,7 @@ int cpuhvfs_update_volt(unsigned int cluster_id, unsigned int *volt_tbl,
 	if (checkFlag == 1)
 		return 0;
 
-	for (i = 0; i < NR_FREQ; i++) {
+	for (i = 0; i < nr_volt_tbl && i < NR_FREQ; i++) {
 		int row = i;
 
 #if defined(CONFIG_MACH_MT6765)
@@ -1672,9 +1671,9 @@ int cpuhvfs_update_volt(unsigned int cluster_id, unsigned int *volt_tbl,
 		if (!p || !p->opp_tbl)
 			return -EINVAL;
 		row = mt6765_sspm_factory_row(cluster_id, p->cpu_level, i);
-#endif
 		if (row < 0 || row >= nr_volt_tbl)
 			continue;
+#endif
 		index = (cluster_id * 36) + i;
 		recordRef[index] = ((volt_tbl[row] & 0xFFF) << 16) |
 			(recordRef[index] & 0xFFFF);
@@ -1731,6 +1730,10 @@ void update_pvt_tbl_by_doe(void)
 void __init cpuhvfs_pvt_tbl_create(void)
 {
 	int i;
+#if defined(CONFIG_MACH_MT6765)
+	static unsigned int compact[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE];
+	unsigned int cluster;
+#endif
 	unsigned int lv = CPU_LEVEL_0;
 #ifdef IMAX_ENABLE
 	unsigned int imax_state = IMAX_INIT_STATE;
@@ -1754,24 +1757,19 @@ void __init cpuhvfs_pvt_tbl_create(void)
 	dsb(sy);
 #endif
 #if defined(CONFIG_MACH_MT6765)
-	{
-		static unsigned int compact[NR_FREQ * NR_MT_CPU_DVFS][ARRAY_COL_SIZE];
-		unsigned int cluster;
+	for (cluster = 0; cluster < NR_MT_CPU_DVFS; cluster++) {
+		for (i = 0; i < NR_FREQ; i++) {
+			unsigned int *entry = compact[cluster * NR_FREQ + i];
+			int row = mt6765_sspm_factory_row(cluster, lv, i);
 
-		for (cluster = 0; cluster < NR_MT_CPU_DVFS; cluster++) {
-			for (i = 0; i < NR_FREQ; i++) {
-				unsigned int *slot = compact[cluster * NR_FREQ + i];
-				int factory = mt6765_sspm_factory_row(cluster, lv, i);
-
-				if (factory < 0)
-					mt6765_sspm_get_oc_opp(cluster, lv, i, slot);
-				else
-					memcpy(slot, recordTbl + (cluster * NR_FREQ +
-						factory) * ARRAY_COL_SIZE, sizeof(compact[0]));
-			}
+			if (row < 0)
+				mt6765_sspm_get_oc_opp(cluster, lv, i, entry);
+			else
+				memcpy(entry, recordTbl + (cluster * NR_FREQ + row) *
+				       ARRAY_COL_SIZE, sizeof(compact[0]));
 		}
-		recordTbl = compact[0];
 	}
+	recordTbl = compact[0];
 #endif
 	for (i = 0; i < NR_FREQ; i++) {
 		/* Freq, Vproc, post_div, clk_div */

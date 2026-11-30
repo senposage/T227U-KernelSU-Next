@@ -1,6 +1,6 @@
 # SM-T225 active test handoff
 
-Use SM-T225-only build #3 from `E:/T225-RETRY.zip` and install
+Use SM-T225-only build #4 from `E:/T225-4.zip` and install
 `E:/KA-T225.apk` separately. The flashable includes one matching
 KernelSU Next Manager 33457. Source is the dedicated
 `codex/t225-kernel-bringup` branch. Keep the existing build
@@ -23,3 +23,7 @@ BusyBox for ramdisk unpack and repack because AnyKernel's ROM
 environment import can replace the original tool PATH. The exact
 kernel, DTB, and Manager APK match the previously distributed ZIP.
 Boot and radio checks beyond the installer report remain open.
+
+Build #4 is the companion SSPM alignment prerelease. The captured-ramdisk
+installer replay and T225 vendor CRC gate passed. Live boot, radio and
+physical OPP checks are pending. See the latest build ledger entry.

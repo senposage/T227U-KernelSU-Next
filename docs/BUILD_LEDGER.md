@@ -1813,3 +1813,37 @@ itself is needed to identify the cause. The installer sets
 - The packaging instructions now retain the tool-path guard and
   the clean install and reflash checks. The kernel image, DTB,
   Manager APK and AnyKernel core were reused without a rebuild.
+
+## 2026-11-29 · SM-T225 SSPM slot alignment build #4
+
+- Ported the T227U build #61 slot map and CPUFreq user-policy sync
+  from `e4e4fc3d0` onto `codex/t225-kernel-bringup`. Keep the T225
+  source OPP offsets, C65T factory layout and legacy EEM fallback.
+  The C65 map keeps a single opt-in peak per cluster, the stock
+  ceiling, and the original firmware slots 2–15. PPM continues to
+  arbitrate thermal and power limits via its factory reference table.
+- Built with Android Clang 11.0.1 in the existing
+  `/home/legit-su/t225-public-repro-build` output. Its .config
+  SHA-256 remained
+  `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+  Build log is `/home/legit-su/t225-20261129-sspm-build4.log`.
+- Host checks confirmed the C65/C65T mapping, both governors'
+  shared WFI dispatch, boot and idle bounds, and PPM cap treatment.
+  The T225 gate applied 207 CRC overrides and then verified 481
+  kernel and 42 peer-module exports. Native hardened usercopy
+  export `__check_object_size` matched `0x88db9f48`.
+- Installer replay used the captured T225 ramdisk and the T225
+  fixture boot image. It preserved every captured entry, type
+  and payload. The wrong-model check aborted before boot or
+  vendor writes. The ZIP preserves the released T225 DTB, installer
+  with pinned BusyBox, and one copy of Manager 33457.
+- `E:/T225-4.zip` SHA-256
+  `04ed9ac519fdb7795d8ee7d71e5c42e1372e8405d64594b652cd6fe370f72eea`.
+  Image.gz SHA-256
+  `b7d83409dc5ac30dc0f5aad85f35071e8b738a089e690f066a1a41c16c15f432`.
+  QA is under `/home/legit-su/t225-sspm4-qa.JXP1Gm`.
+- The user requested a model-specific companion release. Use
+  `grabbag-t225-build4` as a prerelease. No T225 was connected
+  during validation. The T227U game result applies to its own
+  build. The T225 still needs boot, radio, cycling, and workload
+  checks. T227U physical opt-in peaks remain unresolved.
