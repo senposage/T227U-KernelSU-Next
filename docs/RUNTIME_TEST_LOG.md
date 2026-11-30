@@ -1074,3 +1074,36 @@ workspace.
   profile was inactive during measurement. No settings were changed.
 - Raw capture: `t227u-charge-feed-20261129-213251.log` in the
   Windows workspace.
+
+## 2026-11-30 · T227U #62 wall charger and ACC
+
+- Goal: check whether the 20 W USB-C wall adapter gives the tablet
+  more charging headroom for the live video feed.
+- On 2026-11-29, the wall adapter registered AC / USB DCP.
+  MT6370 measured 4925 mV VBUS and 450 mA IBUS (about 2.2 W).
+  Both effective current limits were 500 mA. Android Settings
+  was open for pairing during this capture, so the result is
+  separate from the earlier matched video-feed USB-host sample.
+- Reconnected via Wi-Fi ADB on 2026-11-30 and verified SM-T227U,
+  build #62 (kernel source bc0c75dae, test ZIP T227-62.zip). DCP
+  remained online at approximately 5.0 V, with input and charge
+  current sysfs limits both reading 500 mA. The video app was
+  underneath the notification shade when window focus was sampled.
+- Battery level was 60% at 25 °C, with status Not charging. The
+  installed ACC profile pauses at 60% and resumes at 55%.
+  Kernel traces showed accd.sh writing cmd_discharging=1 through
+  /proc/mtk_battery_cmd/current_cmd, which read back 0 1.
+- ACC has no explicit maxChargingCurrent set. Its current
+  discovery cache on this boot lists 1500 mA charge and 2200 mA
+  input defaults for the master charger, plus 500 mA for the
+  separate USB current node. The installed restore function
+  uses those cached entries. This session did not reproduce
+  the origin of the 500 mA master-charger values while ACC was
+  actively holding the charge switch off. Retest actual input
+  power with the video feed visible when charging resumes.
+- Read-only on the tablet. No code, firmware or charging policy
+  changes. Windows workspace captures are
+  t227u-20w-feed-20261129-213713.log,
+  t227u-charge-continuation-20261130-012452.log,
+  t227u-charge-acc-20261130-012527.log and
+  t227u-charge-policy-20261130-012544.log.
