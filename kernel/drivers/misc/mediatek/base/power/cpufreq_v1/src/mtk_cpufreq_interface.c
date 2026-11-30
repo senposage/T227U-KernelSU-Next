@@ -207,6 +207,9 @@ static ssize_t cpufreq_oppidx_proc_write(struct file *file,
 
 static int mt6765_oc_opp_count(const struct mt_cpu_dvfs *p)
 {
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+	return mt6765_sspm_oc_count(p->id, p->cpu_level);
+#else
 	if (p->nr_opp_tbl <= NR_FREQ)
 		return 0;
 	if (p->id == MT_CPU_DVFS_L)
@@ -214,6 +217,7 @@ static int mt6765_oc_opp_count(const struct mt_cpu_dvfs *p)
 	if (p->id == MT_CPU_DVFS_LL)
 		return MT6765_LL_OC_OPP_COUNT;
 	return 0;
+#endif
 }
 
 #if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
@@ -408,6 +412,9 @@ static ssize_t cpufreq_oc_opp_voltage_proc_write(struct file *file,
 
 	cpufreq_para_lock(flags);
 	p->opp_tbl[i].cpufreq_volt = mv * 100;
+#if defined(CONFIG_MACH_MT6765) && defined(CONFIG_HYBRID_CPU_DVFS)
+	mt6765_sspm_set_oc_voltage(p, i);
+#endif
 	cpufreq_para_unlock(flags);
 
 	return count;

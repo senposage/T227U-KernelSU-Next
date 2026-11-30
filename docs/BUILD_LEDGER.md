@@ -1697,3 +1697,39 @@ host build as evidence of physical peak attainment.
   working on hardware. T227U validation of the new installer remains
   a simulated flash, using the kernel already booted on the tablet.
   QA is under `/home/legit-su/grabbag-cpio-release.FqhbCJ`.
+
+## 2026-11-29 · SM-T227U SSPM slot alignment test build #61
+
+- Built on `codex/t227u-kernel-bringup` using
+  `/home/legit-su/t227u-public-repro-build`, Android Clang 11.0.1
+  and the unchanged config SHA-256
+  `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+  Log is `/home/legit-su/t227u-20261129-sspm-b61-build.log`.
+- The MT6765 C65 projection puts the proposed 2600/2300 MHz opt-in
+  peaks in slot 0, the 2501/1800 MHz boot ceilings in slot 1,
+  and the original firmware rows 2–15 in their original slots.
+  It displaces the original stock row 1 and leaves the intermediate
+  software-only OC rows out of this test. The map feeds the CPUFreq
+  table and the PVT payload. PPM translates its stock reference
+  table to actual slot frequencies, and the EEM stock calibration
+  remains mapped by its original source rows.
+- The user requires real peak measurements with both governors and
+  wants to avoid another mismatch between reported states and PLLs.
+  The test should check the slot-15 idle floors, intermediate slots,
+  slot 0 under a pinned workload with both native PLL and PMU reads,
+  and a temporary PPM cap followed by restored peak availability.
+  Legitimate thermal and power limits still take precedence.
+- The host harness compiled the real slot projection and verified
+  both bounds, boot/default ceilings, caps versus an opt-in floor,
+  and the identity map for C65T. Linked calls and the 203-entry
+  vendor CRC gate and seven separate module import checks passed.
+  Boot-image repack preserved the candidate kernel, released DTB,
+  and current tablet ramdisk by byte comparison. The ZIP uses the
+  release's pinned BusyBox installer and single Manager.
+- Artifact `E:/T227-61.zip` and
+  `/sdcard/Download/T227-61.zip` matched SHA-256
+  `ecf79896cf9da5e02cf963ef2c353e0739816b1fb94550c59fc762e3be1ae1fc`.
+  Image.gz SHA-256 is
+  `14ff7fd2d3841d6359caccf695a50768ae3acef9628be93c4bb04db45b83792c`.
+  QA lives under `/home/legit-su/t227u-sspm61-qa.rpqtnM`.
+  Live verification is pending the user's flash.

@@ -167,7 +167,7 @@ void get_freq_table_cpu(struct eem_det *det)
 
 	for (i = 0; i < NR_FREQ_CPU; i++) {
 		det->freq_tbl[i] =
-			PERCENT(mt_cpufreq_get_freq_by_idx(cpudvfsindex, i),
+			PERCENT(mt_cpufreq_eem_freq(cpudvfsindex, i),
 			det->max_freq_khz);
 		if (det->freq_tbl[i] == 0)
 			break;
@@ -197,7 +197,7 @@ void get_orig_volt_table_cpu(struct eem_det *det)
 	cpudvfsindex = detid_to_dvfsid(det);
 
 	for (i = 0; i < det->num_freq_tbl; i++) {
-		volt = mt_cpufreq_get_volt_by_idx(cpudvfsindex, i);
+		volt = mt_cpufreq_eem_volt(cpudvfsindex, i);
 
 		det->volt_tbl_orig[i] = det->ops->volt_2_pmic(det, volt);
 

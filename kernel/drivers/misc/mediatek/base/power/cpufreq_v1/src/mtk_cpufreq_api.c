@@ -8,6 +8,26 @@
 #include "mtk_cpufreq_platform.h"
 #include <trace/events/power.h>
 
+#if defined(CONFIG_MACH_MT6765)
+unsigned int mt_cpufreq_eem_freq(unsigned int id, unsigned int row)
+{
+#ifdef CONFIG_HYBRID_CPU_DVFS
+	return mt6765_sspm_eem_opp(id, row, false);
+#else
+	return mt_cpufreq_get_freq_by_idx(id, row);
+#endif
+}
+
+unsigned int mt_cpufreq_eem_volt(unsigned int id, unsigned int row)
+{
+#ifdef CONFIG_HYBRID_CPU_DVFS
+	return mt6765_sspm_eem_opp(id, row, true);
+#else
+	return mt_cpufreq_get_volt_by_idx(id, row);
+#endif
+}
+#endif
+
 //#ifdef CONFIG_MTK_CM_MGR_LEGACY
 cpuFreqsampler_func g_pCpuFreqSampler_func_cpi;
 /* cpu governor freq sampler */

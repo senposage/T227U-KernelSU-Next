@@ -77,6 +77,15 @@ for each cluster in Kernel Adiutor. The requested minimums default to
 
 ## Latest test candidate
 
+T227U build #61 is `E:/T227-61.zip` and is staged in Downloads.
+Its shared C65 slot map reserves slot 0 for the opt-in peak and
+preserves the lower firmware slots 2–15. Verify PLL and PMU clocks
+at both peaks with schedutil and Reflex. Verify PPM can clamp the
+requests and that they return after the test cap clears. See the
+latest `BUILD_LEDGER.md` entry for the exact ZIP and verification status.
+
+### Previous #60 candidate
+
 T227U build #60 is `E:/T227U-PPM.zip` from `bc5a6454c`. The host
 bounds, linked call path, vendor CRC, and recovery repack checks passed.
 Both SoC peak transitions and vendor/PPM behavior need live verification
