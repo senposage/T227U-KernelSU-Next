@@ -1163,3 +1163,31 @@ remains unverified.
   module file is persistent across a reboot. No reboot was done and
   reinstalling ACC can replace this file. Raw capture in the Windows
   workspace: t227u-acc-vendor-current-20261130.log.
+
+### Live video feed and 20 W USB-C adapter after ACC change
+
+- T227U #62, LiveViewActivity foreground with display awake. The
+  existing ACC patch was active. At 60% and 25 °C, the normal
+  ACC pause was enabled. Eight samples showed 66.7 mA average
+  battery discharge (0.27 W net battery draw).
+- Repeated with the same loads and adapter, using a disposable
+  ACC profile to allow charging at 60% briefly. No current limits
+  were written. The charger logged chg1:-1,-1,1550,2000, so both
+  userspace current overrides were still clear. The readback of
+  500 mA while paused did not carry into active charging.
+- At the initial voltage, MT6370 measured 4.425 V and 2.05 A
+  at the input (9.07 W). The eight paired gauge samples averaged
+  +1.396 A and 5.88 W net charge to the battery. The approximately
+  3 W difference is an estimate for the running tablet plus
+  conversion losses, using the PMIC input snapshot and the
+  gauge average. It does not isolate the video app.
+- Near the end, the PD controller negotiated 9 V at 2.22 A
+  (about 20 W contract). PMIC measured 8.575 V, 1.85 A input
+  (15.86 W) and 4.305 V, 2.70 A battery charge in that snapshot.
+  Sustained draw at the 9 V operating point was not measured.
+- Restored and verified the original ACC 60% pause and 55% resume.
+  The tablet was Not charging at 60%. No permanent settings or
+  code changes. Windows workspace captures:
+  t227u-video-power-20261130-014201.log,
+  t227u-video-power-active-20261130-014229.log and
+  t227u-video-power-pd-20261130-014229.log.
