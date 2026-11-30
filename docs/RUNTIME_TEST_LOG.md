@@ -994,3 +994,12 @@ it was tested here.
 - Evidence in the Windows workspace directory
   `sspm61-live-20261129-203547`: `recovery.log`,
   `clock-test.log`, `adjacent-peak.log`, `user-peak-readback.log`.
+
+### User game test
+
+The user reported the game test passed and requested a kernel release.
+Kernel Adiutor's overlay showed 2600/2300 MHz. Its CPU readout uses the
+kernel's `cpuinfo_cur_freq`, which the MediaTek driver resolves through
+the reported OPP index. One paired read showed 2600/2300 MHz from the
+overlay's source and 2279/1799 MHz from the PLL. The game-test result
+and the separate physical OC peak limitation both apply to the release.

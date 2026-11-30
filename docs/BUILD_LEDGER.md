@@ -1735,3 +1735,11 @@ host build as evidence of physical peak attainment.
   The live flash passed. Reported and measured idle and intermediate
   steps aligned, and PPM arbitration passed. Physical peak validation
   failed. See the `RUNTIME_TEST_LOG.md` 2026-11-29 results.
+
+### Build #61 release decision
+
+The user reported a successful game test and authorized publication.
+Use the already flashed ZIP and source `e4e4fc3d0` for the model-specific
+`grabbag-t227u-build61` prerelease. Publish the downclock and PPM fix
+with the known gap between reported and measured OC peaks. The release
+uses the tested artifact without a rebuild.
