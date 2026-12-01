@@ -1191,3 +1191,49 @@ remains unverified.
   t227u-video-power-20261130-014201.log,
   t227u-video-power-active-20261130-014229.log and
   t227u-video-power-pd-20261130-014229.log.
+
+## 2026-12-01 · Rogue dump/power audit and intermittent GPU voltage apply
+
+- Reviewed the supplied MT8173 Suez RGX patch against the selected
+  GrabBag PowerVR source. The ZIP was inspected as an archive.
+  It contains a Suez kernel payload and installer. No installer
+  ran. T227U #62 (source bc0c75dae, T227-62.zip) reported
+  Rogue DDK and firmware 1.13@5776728 in /proc/pvr/version.
+  The doma Kbuild selection and linked rgxdebug.o agree.
+  T225 branch HEAD 6391a920e selects the same source and has
+  identical dump, power, notifier and FW dispatch source blobs.
+  T225 hardware was not connected for the review.
+- The older verbosity-zero power-lock bypass does not exist in
+  this DDK. Firmware requests a watchdog dump, with a fallback
+  through the normal debug dispatcher. RGXDebugRequestProcess()
+  checks ownership and otherwise locks before reading power state.
+  It gates register reads on the powered-on state and routes the
+  state-query error through the common unlock. The APM worker
+  takes the same mutex before rechecking firmware idle and
+  powering RGX down. There is no port of the Suez verbosity fix
+  to apply here.
+- Source review found a related lock ownership flaw. The driver
+  records OSGetCurrentClientProcessIDKM() at each power-lock
+  acquisition and compares it in PVRSRVPwrLockIsLockedByMe().
+  That helper returns task_tgid_nr(current) on Linux.
+  OSLockIsLocked() only confirms the mutex is held. A sibling
+  thread can therefore be mistaken for the thread holding the
+  lock. Per-thread ownership is the appropriate hardening target,
+  covering regular, try and forced acquisition plus unlock.
+  The problematic overlap has not been observed on hardware.
+- For intermittent GPU voltage apply, KA v279 (0.9.10.3) uses
+  the v61 DVFSRC rail sysfs interface in both the GPU card and
+  boot restore. VCORE verifies the programmed slot. VSRAM uses
+  live regulator readback. KA reports a failed write and an
+  accepted write with failed verification using the same
+  card message. DVFSRC can reject a write during a gear change,
+  when rail headroom is outside the guard window, or during
+  suspend restore. The available logs lacked a matching failure.
+- Sixteen read-only samples on #62 held a programmed VCORE of
+  800 mV and measured VSRAM of 900 mV as live VCORE moved
+  between 650, 700 and 800 mV on gears 3, 1 and 0. These
+  snapshots confirm gear changes during diagnosis. They did not
+  reproduce a failed voltage apply. Capture the next failure's
+  requested rail and value, write error, active gear, programmed
+  slot, and physical rail readback before modifying this path.
+  No voltage settings, driver code, or kernel builds changed.
