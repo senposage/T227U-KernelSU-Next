@@ -6,6 +6,7 @@
 #include <linux/arm-smccc.h>
 #include <linux/clk.h>
 #include <linux/io.h>
+#include <linux/iopoll.h>
 #include <linux/mfd/mt6357/registers.h>
 #include <linux/mutex.h>
 #include <linux/module.h>
@@ -101,6 +102,8 @@ static u32 spm_read(struct mtk_dvfsrc *dvfs, u32 reg)
 #ifdef CONFIG_MACH_MT6765
 #define TOP_VCORE_BASE_UV	518750
 #define TOP_VCORE_STEP_UV	6250
+#define TOP_VCORE_SETTLE_POLL_US	25
+#define TOP_VCORE_SETTLE_TIMEOUT_US	1000
 #define TOP_VCORE_STOCK_UV	800000
 #define TOP_VCORE_NO_FLOOR_MAX_UV	900000
 #define TOP_VCORE_MAX_UV	925000
@@ -213,6 +216,14 @@ static int dvfsrc_top_vcore_limit(struct mtk_dvfsrc *dvfsrc)
 	return min(vsram_uv - VSRAM_HIGH_HEADROOM_UV, TOP_VCORE_MAX_UV);
 }
 
+static int dvfsrc_wait_live_vcore(struct regulator *rail, int target_uv,
+				 int *live_uv)
+{
+	return readx_poll_timeout(regulator_get_voltage, rail, *live_uv,
+				  *live_uv == target_uv, TOP_VCORE_SETTLE_POLL_US,
+				  TOP_VCORE_SETTLE_TIMEOUT_US);
+}
+
 /* The SPM slot is consumed on gear changes. Refresh an already held gear. */
 static int dvfsrc_refresh_top_vcore(struct mtk_dvfsrc *dvfsrc, int uv)
 {
@@ -252,15 +263,19 @@ static int dvfsrc_refresh_top_vcore(struct mtk_dvfsrc *dvfsrc, int uv)
 	}
 
 	ret = regulator_set_voltage(rail, uv, uv);
-	live_uv = regulator_get_voltage(rail);
-	if (ret || live_uv != uv) {
-		if (live_uv != old_uv &&
-		    (regulator_set_voltage(rail, old_uv, old_uv) ||
-		     regulator_get_voltage(rail) != old_uv))
-			dev_err(dvfsrc->dev, "could not restore live VCORE %d uV\n", old_uv);
-		if (!ret)
-			ret = -EIO;
+	if (ret) {
+		live_uv = regulator_get_voltage(rail);
+	} else if (dvfsrc_wait_live_vcore(rail, uv, &live_uv)) {
+		dev_warn_ratelimited(dvfsrc->dev,
+				     "live VCORE did not settle at %d uV (read %d uV)\n",
+				     uv, live_uv);
+		ret = -EIO;
 	}
+
+	if (ret && live_uv != old_uv &&
+	    (regulator_set_voltage(rail, old_uv, old_uv) ||
+	     dvfsrc_wait_live_vcore(rail, old_uv, &live_uv)))
+		dev_err(dvfsrc->dev, "could not restore live VCORE %d uV\n", old_uv);
 	regulator_put(rail);
 
 out:

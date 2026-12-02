@@ -1237,3 +1237,43 @@ remains unverified.
   requested rail and value, write error, active gear, programmed
   slot, and physical rail readback before modifying this path.
   No voltage settings, driver code, or kernel builds changed.
+
+### T227U #62 · Intermittent VCORE apply isolated
+
+- User reports that Kernel Adiutor's manual offset or absolute
+  voltage apply works about nine times out of ten. Reliable
+  transitions are a prerequisite for future per-app OC profiles.
+  Tested on T227U #62 (bc0c75dae, T227-62.zip), KA v279, and its
+  normal VSRAM-before-VCORE increase and reverse reset ordering.
+  The device's 750 MHz GPU ceiling stayed in place.
+- All six trials at 906.25/806.25 mV and their resets passed.
+  At the previously measured 987.5/887.5 mV pair, the fourth
+  VCORE reset returned EIO and rolled slot 0 back to 887.5 mV.
+  The next pass traced the fifth reset failing at the same point.
+  No test voltages or tracing events remained after validation.
+- The trace showed the SPM write to selector 45 (800 mV) succeeded.
+  Gear 0 was active and VSRAM measured 987.5 mV. The live regulator
+  write to 800 mV returned success. Seven microseconds later the
+  physical readback was 806.25 mV, exactly one 6.25 mV selector
+  above the target. The driver treated that sample as failure,
+  restored the previous live voltage, rolled back slot 0, and
+  returned -EIO. A separate retry restored 900/800 mV stock rails.
+- The corrective change in dvfsrc-debug-v61.c adds an exact
+  regulator readback poll to dvfsrc_refresh_top_vcore(), with a
+  1 ms deadline and 25 µs polling sleep bound. It uses the same
+  bounded verification when restoring the previous live voltage.
+  The step size, rails ordering, voltage range, headroom guards,
+  suspend lock, temporary gear vote, and SPM rollback remain
+  as before. A timeout still fails with EIO and logs the last
+  sample. This fixes the traced kernel path. KA and T225 were
+  not modified in this pass.
+- Host regression extracted the exact sysfs store and regulator
+  refresh functions and the kernel polling macro. The baseline
+  failed on the one-step delayed read. The candidate passed
+  delayed and immediate settlement, timeout and live/slot rollback,
+  regulator rejection, inactive gear, and suspend-in-progress.
+  Fixture and transcript are in /home/legit-su/t227u-vcore-settle-qa.kvN6bx.
+  Candidate rail apply and suspend tests still require a flash.
+- Raw device logs in the Windows workspace use the prefixes
+  t227u-rail-apply-stock-step-, t227u-rail-apply-887mV- and
+  t227u-rail-apply-ftrace- dated 20261201.
