@@ -209,3 +209,9 @@ physical readback, VSRAM, and suspend/resume. Keep the stock rail
 limits and the 6.25 mV step. Per-app OC profiles depend on a verified
 apply and restore path. The T225 rail implementation was unchanged.
 See the runtime log and build ledger before packaging a release.
+
+#64 passed 40 live apply/reset cycles using KA's sysfs sequence.
+The trace verified three formerly failing one-step readbacks
+settled to the exact target. Stock rails and the original clock
+ceiling were restored. Suspend/resume and KA UI persistence are
+still open. See the 2026-12-01 runtime log.

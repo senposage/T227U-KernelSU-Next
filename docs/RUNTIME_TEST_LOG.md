@@ -1277,3 +1277,28 @@ remains unverified.
 - Raw device logs in the Windows workspace use the prefixes
   t227u-rail-apply-stock-step-, t227u-rail-apply-887mV- and
   t227u-rail-apply-ftrace- dated 20261201.
+
+### T227U #64 · Repeated KA rail apply and reset
+
+- User requested repeated apply/reset using the same paths as KA.
+  Verified live build #64 from E:/T227-64.zip (source 12c91c6f0)
+  and installed KA version code 279. Drove the same sysfs nodes as
+  T227GPU.writeRail() with the same echo payload, readback checks and
+  four-attempt/100 ms retry behavior. The test ran over ADB through
+  the sysfs handlers. It did not edit the app's saved settings.
+- Applied the offset-mode pair of 987.5 mV VSRAM and 887.5 mV VCORE,
+  then reset VCORE to 800 mV before returning VSRAM to 900 mV.
+  All 40 cycles and all 160 writes passed on the first attempt.
+  No rejected writes and no readback retries were observed.
+- The trace captured all 80 VCORE sysfs stores and 23 active-gear
+  physical refreshes (13 applies and 10 resets). Three resets
+  read 806.25 mV first and then 800 mV. All three returned success
+  with the exact second sample, directly exercising the path that
+  failed on #62. Other stores followed DVFS normally, with live
+  readback also observed in gears 1 and 3.
+- Restored and verified the original 900/800 mV rail targets and
+  the 750 MHz GPU ceiling. Battery temperature was 28 °C before and
+  after. Removed the temporary testing probes and trace instance.
+  Suspend/resume and KA UI persistence were outside this run.
+  Raw capture: t227u-rail64-repeat-20261201-200017.log in the
+  Windows workspace.

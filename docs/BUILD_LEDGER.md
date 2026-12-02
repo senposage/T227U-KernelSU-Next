@@ -1800,3 +1800,9 @@ uses the tested artifact without a rebuild.
   338f367f47d1910c2874d5038ac9b6c09c108b095b8a3384074ad24fdc22ac96.
   Host QA /home/legit-su/t227u-vcore-settle-qa.kvN6bx.
   Hardware validation pending on this test candidate.
+
+#64 live rail test passed on T227U. The KA sysfs sequence completed
+40 apply/reset cycles with no retries. Three gear-0 resets encountered
+the old one-step transient and successfully waited for exact readback.
+Suspend/resume and KA UI persistence are still unverified for this
+candidate. See the 2026-12-01 runtime log for the physical trace.
