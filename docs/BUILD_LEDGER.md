@@ -1777,3 +1777,26 @@ uses the tested artifact without a rebuild.
   `416f6a39b2367444284ac4a6a9fea9e8108fa2d2404351a8649587e77cd569c7`.
   QA is under `/home/legit-su/t227u-reflex62-qa.Q4dFjV`. Live #62
   idle trace, eligible wakeup boost, and game testing are pending.
+
+## 2026-12-01 · T227U #64 VCORE settling test
+
+- Source 12c91c6f0 on codex/t227u-kernel-bringup. Fixes the traced
+  false EIO when an active-gear VCORE readback is one 6.25 mV step
+  away immediately after a regulator write. A bounded poll still
+  requires the exact readback. See the runtime log for the trace
+  and host regression.
+- Incremental Android Clang 11.0.1 build in the existing output
+  /home/legit-su/t227u-public-repro-build, preserved config
+  SHA-256 4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b.
+  Build log /home/legit-su/t227u-20261201-vcore-settle-build.log.
+  The CRC gate applied and verified all 203 overrides. Pre-patch
+  advisory entries matched #62. Independent imports passed for
+  all seven connectivity and FM modules. ZIP test passed and kept
+  the #62 installer logic, DTB, bundled BusyBox and single manager
+  APK. Only the kernel image and installer display label changed.
+- Local test ZIP E:/T227-64.zip, SHA-256
+  9604af6a8d1766687670671fd68c201d5294209808cc3cd1e2a09cb65e921bd7.
+  Image.gz SHA-256
+  338f367f47d1910c2874d5038ac9b6c09c108b095b8a3384074ad24fdc22ac96.
+  Host QA /home/legit-su/t227u-vcore-settle-qa.kvN6bx.
+  Hardware validation pending on this test candidate.

@@ -198,3 +198,14 @@ A #61 live probe confirmed the local idle CPU could supply a
 the current latency tunable. Validate local-idle suppression at
 weight 1000 on #62, check runnable work still boosts, and restore
 the user's weight. See the build ledger for hashes and QA paths.
+
+### Build #64 intermittent GPU voltage apply
+
+The #62 failure trace isolates a VCORE refresh sampling a transient
+806.25 mV while the accepted target is 800 mV. Test E:/T227-64.zip on
+T227U with repeated KA offset apply and reset, including an active
+gear 0 and a transition to lower gears. Check the programmed slot,
+physical readback, VSRAM, and suspend/resume. Keep the stock rail
+limits and the 6.25 mV step. Per-app OC profiles depend on a verified
+apply and restore path. The T225 rail implementation was unchanged.
+See the runtime log and build ledger before packaging a release.
