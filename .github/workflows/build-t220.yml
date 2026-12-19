@@ -1,0 +1,130 @@
+name: Build SM-T220 kernel
+
+on:
+  push:
+    branches: [t220, "t220-*"]
+    tags: ["t220-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Same compiler as the T227U build: Android Clang r383902 (11.0.1, build 6443078).
+  CLANG_COMMIT: 252aba16f513a857bc923172f67b0e55e23de35f
+  # AnyKernel3 core matching AK_BASE_VERSION=20260809 in updater-script.
+  AK3_COMMIT: e4b1bb25ca2aabcfd57f694a5998d87130701b71
+  # tools/t227u/vendor_crc_gate.sh uses the T227U CRC map unchanged: its 203
+  # target CRCs are byte-identical to what the T220XXSAEYE4 vendor modules import.
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bc bison flex libssl-dev \
+            libelf-dev cpio zip python3 binutils-aarch64-linux-gnu
+
+      - name: Restore toolchain cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/clang-r383902
+          key: clang-r383902-${{ env.CLANG_COMMIT }}
+
+      - name: Fetch Clang r383902
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/clang-r383902
+          curl -fsSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/${CLANG_COMMIT}/clang-r383902.tar.gz" \
+            | tar xz -C ~/clang-r383902
+
+      - name: Check toolchain identity
+        run: ~/clang-r383902/bin/clang --version | tee /dev/stderr | grep -q "6443078 based on r383902"
+
+      - name: Check setlocalversion compatibility
+        run: |
+          repo="$PWD"
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$tmp/include/config"
+          cat > "$tmp/include/config/auto.conf" <<'EOF'
+          CONFIG_LOCALVERSION=""
+          CONFIG_LOCALVERSION_AUTO=y
+          EOF
+          t227u=$(cd "$tmp" && bash "$repo/kernel/scripts/setlocalversion" "$repo/kernel")
+          test "$t227u" = "-28847731-abT227USQSCEYE2" || { echo "T227U regression: $t227u"; exit 1; }
+          cat > "$tmp/include/config/auto.conf" <<'EOF'
+          CONFIG_LOCALVERSION="-28847731-abT220XXSAEYE4"
+          CONFIG_LOCALVERSION_AUTO=y
+          EOF
+          t220=$(cd "$tmp" && bash "$repo/kernel/scripts/setlocalversion" "$repo/kernel")
+          test "$t220" = "-28847731-abT220XXSAEYE4" || { echo "T220 mismatch: $t220"; exit 1; }
+          echo "setlocalversion OK: T227U=$t227u T220=$t220"
+
+      - name: Build
+        run: TOOLCHAIN_BIN="$HOME/clang-r383902/bin" JOBS="$(nproc)" tools/t220/build_t220.sh
+
+      - name: Check final config
+        run: |
+          cfg=kernel/out-t220/.config
+          for s in CONFIG_KSU=y CONFIG_KSU_MANUAL_HOOK=y CONFIG_KSU_SUSFS=y CONFIG_NOMOUNT=y CONFIG_CPU_FREQ_GOV_REFLEX=y; do
+            grep -qx "$s" "$cfg" || { echo "missing $s"; exit 1; }
+          done
+          if grep -E "^CONFIG_(MTK_CCCI_DEVICES|MTK_ECCCI_DRIVER|MTK_NET_CCMNI|MTK_SRIL_SUPPORT|DEV_RIL_BRIDGE)=y" "$cfg"; then
+            echo "modem symbols enabled on a Wi-Fi-only target"; exit 1
+          fi
+          diff <(grep "^CONFIG_" configs/t220-r9.config | sort) <(grep "^CONFIG_" "$cfg" | sort) || true
+          test "$(cat kernel/out-t220/include/config/kernel.release)" = "4.19.191-28847731-abT220XXSAEYE4"
+
+      - name: Vendor CRC gate
+        run: |
+          OBJCOPY="$HOME/clang-r383902/bin/llvm-objcopy" \
+            tools/t227u/vendor_crc_gate.sh apply kernel/out-t220/vmlinux kernel/out-t220/arch/arm64/boot/Image.gz
+          # Every kernel symbol the stock T220 vendor modules import, not only the mapped ones.
+          python3 tools/t220/check_vendor_imports.py kernel/out-t220/vmlinux tools/t220/vendor_module_imports.json
+
+      - name: Package AnyKernel3
+        run: |
+          git clone -q https://github.com/osm0sis/AnyKernel3 /tmp/ak3
+          git -C /tmp/ak3 checkout -q "$AK3_COMMIT"
+          mkdir -p dist/ak3
+          cp -r /tmp/ak3/tools dist/ak3/
+          cp -r anykernel/META-INF dist/ak3/
+          cp anykernel/anykernel-t220.sh dist/ak3/anykernel.sh
+          cp anykernel/tools/restore-magisk.sh dist/ak3/tools/
+          # No dtb on purpose: AK3 keeps the stock SM-T220 DTB already in boot.
+          cp kernel/out-t220/arch/arm64/boot/Image.gz dist/ak3/
+          name="T220-KernelSU-Next-${GITHUB_SHA::7}.zip"
+          (cd dist/ak3 && zip -qr9 "../$name" . -x ".git*")
+          sha256sum "dist/$name" | tee "dist/$name.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t220-kernel
+          path: |
+            dist/*.zip
+            dist/*.sha256
+            kernel/out-t220/.config
+
+  release:
+    needs: build
+    # The build job fails unless the CRC gate and the import check passed.
+    if: startsWith(github.ref, 'refs/tags/t220-')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: t220-kernel
+      - uses: softprops/action-gh-release@v2
+        with:
+          prerelease: true
+          files: |
+            dist/*.zip
+            dist/*.sha256
