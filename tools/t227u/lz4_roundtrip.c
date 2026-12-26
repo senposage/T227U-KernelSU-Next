@@ -8,6 +8,7 @@ enum {
 	PAGE_BYTES = 4096,
 	PAGE_COUNT = 1024,
 	PREFIX_BYTES = 997,
+	INPLACE_MARGIN = (PAGE_BYTES >> 8) + 65,
 };
 
 /* The in-kernel API takes a caller-owned LZ4_MEM_COMPRESS workspace. */
@@ -119,7 +120,7 @@ static int test_dictionary(unsigned int dict_size)
 int main(void)
 {
 	char input[PAGE_BYTES], restored[PAGE_BYTES], compressed[PAGE_BYTES + 64];
-	char inplace[PAGE_BYTES + 64];
+	char inplace[PAGE_BYTES + INPLACE_MARGIN];
 	uint32_t digest = UINT32_C(2166136261);
 	unsigned int index, offset, inplace_count = 0;
 	int bytes, restored_len;
@@ -141,13 +142,20 @@ int main(void)
 		    memcmp(input, restored, PREFIX_BYTES))
 			goto failed;
 		if (bytes < PAGE_BYTES) {
-			char *tail = inplace + sizeof(inplace) - bytes;
+			/* Exercise the minimum v1.12.0 margin for this block. */
+			char *tail = inplace + PAGE_BYTES + (bytes >> 8) + 65 - bytes;
 
 			memcpy(tail, compressed, bytes);
 			restored_len = LZ4_decompress_safe(tail, inplace, bytes,
 							   PAGE_BYTES);
 			if (restored_len != PAGE_BYTES ||
 			    memcmp(input, inplace, PAGE_BYTES))
+				goto failed;
+			memcpy(tail, compressed, bytes);
+			restored_len = LZ4_decompress_safe_partial(tail, inplace,
+								 bytes, PAGE_BYTES,
+								 PAGE_BYTES);
+			if (restored_len != PAGE_BYTES || memcmp(input, inplace, PAGE_BYTES))
 				goto failed;
 			inplace_count++;
 		}
