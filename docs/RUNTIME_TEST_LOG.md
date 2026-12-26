@@ -1448,3 +1448,35 @@ readbacks passed. Clock variation shifted the absolute rates. The
 source and logs `codec-coverage-bench.log` and
 `codec-coverage-sampled.log` are in
 `/home/legit-su/t227u-lz4-dict-nocopy-qa/`.
+
+### T227U #70 in-kernel zero-coverage repeat against #66
+
+The user flashed `E:/T227-70.zip` and confirmed boot. ADB verified #70.
+Repeated the same direct I/O harness, synthetic 32 MiB input with disjoint
+byte alphabets, 16 KiB dictionary, trial order and CPU 7 affinity used on
+#66. The fixture reports throughput per thread CPU second, including
+kernel processing. CPU frequency policy remained active.
+
+The initial #70 run started before KA had set up swap and its timings
+varied. The comparison below uses the second #70 run, after KA had
+restored the same 2040 MiB LZ4 swap and 16,235-byte dictionary used on #66.
+Each displayed mode is the median of four runs.
+
+| Build | Dictionary | Write per CPU second | Read per CPU second | Compressed payload |
+| --- | --- | ---: | ---: | ---: |
+| #66 | Off | 102.6 MiB/s | 240.2 MiB/s | 21.59 MiB |
+| #66 | On, zero coverage | 66.4 MiB/s | 243.6 MiB/s | 21.59 MiB |
+| #70 | Off | 102.8 MiB/s | 243.5 MiB/s | 21.59 MiB |
+| #70 | On, zero coverage | 89.7 MiB/s | 243.8 MiB/s | 21.59 MiB |
+
+Dictionary-enabled writes improved 35% in this synthetic case. Relative
+to dictionary-off, the write throughput penalty fell from 35% to 13%.
+Compressed and allocated byte counts matched exactly in every run.
+All sixteen #70 trials, including the early run, passed byte-for-byte
+readback with zero temporary-device I/O errors. All temporary devices
+were removed and KA's live swap remained configured.
+
+Raw results are `live-zram-no-coverage-cpu-70-steady.log` and
+`live-zram-no-coverage-cpu-70.log` in
+`/home/legit-su/t227u-lz4-v112-qa/`. Covered real workload performance
+remains open. This comparison isolates a synthetic zero-coverage input.

@@ -248,3 +248,8 @@ standalone tablet codec test passed. After the user flashes #70,
 rerun the #66 `zram_no_coverage_cpu` fixture through the temporary
 ZRAM block device. Compare both modes with #66 and check a covered
 corpus as well before promoting this to a release.
+
+#70 booted and passed zero-coverage tests. The matched comparison
+reduced the dictionary-on write throughput penalty from 35% to 13%.
+The next live check is a covered workload to measure compression
+ratio and performance with a trained dictionary.

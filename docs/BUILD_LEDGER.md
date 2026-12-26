@@ -1964,3 +1964,9 @@ warning. Matched workload performance measurements are pending.
   `05c22ae8db15b0d09dbd837d14edd374adef0d5186e1ae59673a202cb329527d`.
   Logs are under `/home/legit-su/t227u-lz4-dict-nocopy-qa/`.
   Device flash and in-kernel zero-coverage comparison are pending.
+
+Build #70 booted on T227U and passed both in-kernel zero-coverage
+benchmark runs. After KA restored the baseline setup, dictionary-on
+writes improved from 66.4 to 89.7 MiB per CPU second versus #66.
+Plain writes, reads and stored sizes matched closely or exactly.
+See the runtime log for the two runs and their limits.
