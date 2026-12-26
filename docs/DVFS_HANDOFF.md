@@ -253,3 +253,8 @@ corpus as well before promoting this to a release.
 reduced the dictionary-on write throughput penalty from 35% to 13%.
 The next live check is a covered workload to measure compression
 ratio and performance with a trained dictionary.
+
+The original covered synthetic workload passed on #70. The compressed
+payload with a dictionary grew by 0.57%, or 65,136 bytes from 32 MiB of
+input. Dictionary-off sizes matched. Actual workload data remains
+outside this benchmark.

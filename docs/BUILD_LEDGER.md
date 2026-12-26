@@ -1970,3 +1970,8 @@ benchmark runs. After KA restored the baseline setup, dictionary-on
 writes improved from 66.4 to 89.7 MiB per CPU second versus #66.
 Plain writes, reads and stored sizes matched closely or exactly.
 See the runtime log for the two runs and their limits.
+
+The identical covered-corpus test measured 11,584,397 compressed bytes
+on #70 versus 11,519,261 on #66, a 0.57% increase. All readbacks and I/O
+checks passed. See the runtime log for exact allocated size and timing
+limitations.

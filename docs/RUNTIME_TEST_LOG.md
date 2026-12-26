@@ -1480,3 +1480,37 @@ Raw results are `live-zram-no-coverage-cpu-70-steady.log` and
 `live-zram-no-coverage-cpu-70.log` in
 `/home/legit-su/t227u-lz4-v112-qa/`. Covered real workload performance
 remains open. This comparison isolates a synthetic zero-coverage input.
+
+### T227U #70 covered dictionary repeat against #66
+
+At the user's request, reran the original #66 direct block benchmark
+binary and script on the same device booting #70. The 32 MiB corpus
+uses dictionary slices in one third of its pages, with random and
+repeating data in the other pages. The 16 KiB synthetic dictionary,
+six-trial order, block size and elapsed-time measurement are identical
+to the earlier covered benchmark. Each mode's size repeated exactly
+across its three trials.
+
+| Build | Dictionary | Payload bytes | Allocated bytes |
+| --- | --- | ---: | ---: |
+| #66 | Off | 22,637,162 | 22,683,648 |
+| #70 | Off | 22,637,162 | 22,683,648 |
+| #66 | On | 11,519,261 | 11,632,640 |
+| #70 | On | 11,584,397 | 11,698,176 |
+
+#70 added 65,136 compressed bytes (0.57%) and 64 KiB allocated with
+the dictionary on. Dictionary-off sizes matched exactly. All six
+readbacks passed byte-for-byte with zero I/O errors. The temporary
+device was removed and KA's 2040 MiB swap and 16,235-byte active
+dictionary remained configured.
+
+Raw median write/read results in MiB/s were 212.2/429.2 on #66 without
+a dictionary versus 321.1/538.3 on #70. Dictionary-on rates were
+188.8/465.9 versus 227.5/496.5. The plain path did not change. Its
+timing shift shows the two elapsed-time runs had different performance
+conditions, so the observed throughput delta cannot be assigned to the
+codec. The exact byte counts are directly comparable.
+
+Baseline `live-zram-bench.log` and candidate
+`live-zram-covered-bench-70.log` are in
+`/home/legit-su/t227u-lz4-v112-qa/`.
