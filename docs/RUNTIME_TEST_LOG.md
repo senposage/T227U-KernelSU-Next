@@ -1514,3 +1514,44 @@ codec. The exact byte counts are directly comparable.
 Baseline `live-zram-bench.log` and candidate
 `live-zram-covered-bench-70.log` are in
 `/home/legit-su/t227u-lz4-v112-qa/`.
+
+### Build #70 held-out Asphalt dictionary size A/B
+
+The user requested a 16 versus 32 KiB comparison on untrained pages.
+Both dictionaries were trained by `tools/t227u/train_lz4_dictionary.py`
+with the same 391 non-same-fill unique pages from the original Asphalt
+heap capture. The separate retry capture supplied 844 held-out pages
+(3,457,024 bytes) after filtering same-fill and duplicate pages. No
+byte-identical page appeared in both sets. Training used seed 22714
+with all eligible pages retained.
+
+On the live #70 tablet, used a temporary 4 MiB ZRAM device for each
+trial, loading the dictionary before setting disksize. The fixture
+wrote and read the complete held-out corpus through O_DIRECT, measured
+thread CPU time including fsync, and checked every byte on readback.
+It pinned the test to CPU 7 without changing the frequency policy.
+Ran one discarded warm-up and six measured trials per size in
+alternating paired order.
+
+| Dictionary | Compressed payload | ZRAM pool allocation | Write CPU time, median |
+| --- | ---: | ---: | ---: |
+| 16 KiB | 1,330,772 bytes | 1,664 KiB | 117.638 ms |
+| 32 KiB | 1,289,338 bytes | 1,680 KiB | 119.534 ms |
+
+Pool allocation is `mm_stat.mem_used_total`, derived from zsmalloc's
+allocated pages. The dictionary buffer is separate. The 32 KiB version
+cut compressed payload by 3.11%, but used 16 KiB more pool RAM and
+another 16 KiB for the dictionary itself. The approximately 1.6%
+write CPU time difference is small relative to clock variability.
+Pool allocation and payload size were identical across all trials of
+each mode. All fourteen trials passed byte-for-byte with zero I/O errors.
+KA's live swap and 16,235-byte dictionary remained active, and all
+temporary devices were removed.
+
+This is one independent capture of the same game, so retain 16 KiB as
+the default and judge other sizes by actual pool use on their workload.
+The kernel did not report cache geometry for CPU 7. Aggregates, corpus
+hashes and fixture source are under
+`/home/legit-su/t227u-lz4-dict-nocopy-qa/size-ab/`, including
+`live-heldout-results.log` and `manifest.json`. Raw pages and trained
+dictionary contents stay local.
