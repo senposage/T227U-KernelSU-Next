@@ -1429,3 +1429,22 @@ an actual workload. The temporary devices were removed. The benchmark
 did not change KA's active swap configuration. Log and fixture are in
 `/home/legit-su/t227u-lz4-v112-qa/` under
 `live-zram-no-coverage-cpu-66.log` and `zram_no_coverage_cpu.c`.
+
+### Build #70 candidate codec comparison on the tablet
+
+On the still-running #66 tablet, tested the linked ARM64 ZRAM backend and
+codec objects in standalone userspace pinned to logical CPU 7. The fixture
+reused the synthetic 32 MiB corpus with byte alphabets that prevent any
+dictionary matches. Each timing included two passes through the corpus and
+each binary verified readback from fresh compressed blocks. Allocation
+was supplied by the harness. This did not measure the kernel block path.
+
+The shared-table-only experiment still spent time doing dictionary
+lookups. The sampled path raised the standalone median on the zero-coverage
+corpus from 92.4 to 120.6 MiB per CPU second, with bit-identical stored size.
+With deliberate coverage on one third of the input pages, stored size
+changed from 11,519,261 to 11,527,403 bytes, about 0.07% larger, and all
+readbacks passed. Clock variation shifted the absolute rates. The
+source and logs `codec-coverage-bench.log` and
+`codec-coverage-sampled.log` are in
+`/home/legit-su/t227u-lz4-dict-nocopy-qa/`.

@@ -239,3 +239,12 @@ the separate T225 branch and CRC gate. SM-T220 #1 uses the Wi-Fi
 configuration and preserves the boot DTB. The T225 and T220 completed
 host verification and still need their first device boot on these
 ZIPs. See both branches' build ledgers for artifacts and checks.
+
+### T227U #70 LZ4 dictionary sampling
+
+`E:/T227-70.zip` carries the sampled, shared-table compressor in
+`b3089bb6a`. The CRC gate, recovery repack, round trips and
+standalone tablet codec test passed. After the user flashes #70,
+rerun the #66 `zram_no_coverage_cpu` fixture through the temporary
+ZRAM block device. Compare both modes with #66 and check a covered
+corpus as well before promoting this to a release.

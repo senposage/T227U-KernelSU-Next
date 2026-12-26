@@ -1924,3 +1924,43 @@ warning. Matched workload performance measurements are pending.
   Image.gz SHA-256
   `d2bfb05771bcf5bac816089328884b2b0feb453d9dacf9e3f99b5752cff94dd8`.
   Release tag `grabbag-t220-build1`.
+
+## 2026-12-26 · T227U #70 LZ4 dictionary sampling test
+
+- User requested avoiding a dictionary-table copy per ZRAM page and
+  measuring the case where the dictionary has zero coverage. Source
+  `b3089bb6a0f28af5e12b2f1ff493585faf752858` on
+  `codex/t227u-kernel-bringup` changes three files. Use
+  `git show --format= --unified=0 b3089bb6a` for exact lines.
+- `backend_lz4.c` zeroes the per-CPU workspace when it is allocated
+  and uses the new independent block entry point from `linux/lz4.h`.
+  `lz4_compress.c` samples 32 evenly spaced source positions on 4 KiB
+  pages and checks exact 4-byte matches in the prepared dictionary.
+  A miss uses the ordinary compressor. A hit shares the read-only
+  table via the upstream attached context path. The existing streaming
+  entry point and its threshold remain available to other callers.
+- The existing ZRAM per-CPU borrow serializes access to each working
+  context. The device owns dictionary state for its initialized
+  lifetime. The change adds no I/O allocations or locks. Pages keep
+  independent LZ4 blocks and the same decoder. Sparse matches can be
+  missed, which may reduce compression ratio.
+- The first shared-table build hit an upstream `KB` macro spelling
+  mismatch. It was corrected. Benchmarked the shared table alone,
+  then added exact-match sampling to cut lookup work on misses.
+  The ARM64 backend harness verified every page after 16,384 timed
+  writes, crossing the upstream workspace offset reset threshold.
+  The prepared dictionary stream was byte-identical after reuse.
+  Legacy roundtrip tests passed all 1,024 plain and 192 dictionary pages.
+- Built with Android Clang 11.0.1 in the existing
+  `/home/legit-su/t227u-public-repro-build`. Config SHA-256 remained
+  `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+  All 14 existing LZ4 export CRCs matched and the new entry point linked.
+  The 203-entry vendor gate and all seven connectivity/FM module
+  import checks passed. Repack preserved the captured ramdisk and
+  released DTB. ZIP integrity, pinned BusyBox and single Manager passed.
+- Local test candidate `E:/T227-70.zip`, SHA-256
+  `0d2e6723b9592281d760598b827f32b289ef749e3a76d4f07596ac5ebbdece72`.
+  Image.gz SHA-256
+  `05c22ae8db15b0d09dbd837d14edd374adef0d5186e1ae59673a202cb329527d`.
+  Logs are under `/home/legit-su/t227u-lz4-dict-nocopy-qa/`.
+  Device flash and in-kernel zero-coverage comparison are pending.
