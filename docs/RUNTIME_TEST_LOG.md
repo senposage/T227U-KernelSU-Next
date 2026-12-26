@@ -1356,3 +1356,27 @@ Raw output is in
 - This verifies boot and ZRAM data integrity. The synthetic dictionary
   test checks correctness only. A matched #64 and #66 workload comparison
   remains necessary to quantify swap performance.
+
+### Build #66 in-kernel LZ4 compression benchmark
+
+The user requested a compression benchmark and a check that it works.
+A native AArch64 fixture wrote a reproducible 32 MiB synthetic corpus
+through the temporary ZRAM block device using O_DIRECT, followed by fsync.
+It then read the complete data directly and compared every byte. The
+corpus contained random pages, dictionary slices, and repeating pages.
+Three runs per mode alternated across fresh devices. The dictionary
+was a separate synthetic 16 KiB file.
+
+| Mode | Median write | Median read | Compressed payload | Allocated |
+| --- | ---: | ---: | ---: | ---: |
+| LZ4 without dictionary | 212.2 MiB/s | 429.2 MiB/s | 21.59 MiB | 21.63 MiB |
+| LZ4 with dictionary | 188.8 MiB/s | 465.9 MiB/s | 10.99 MiB | 11.09 MiB |
+
+All six comparisons passed with zero failed reads, writes, invalid I/O
+or notifications on the temporary devices. The dictionary improved size
+on this dictionary-friendly corpus. One plain read was substantially
+slower than the other two. This is a build #66 functional benchmark and
+does not compare against #64. The temporary devices were removed. KA's
+active swap device and 16,235-byte dictionary remained in place.
+Raw results and fixture source are in `/home/legit-su/t227u-lz4-v112-qa/`
+under `live-zram-bench.log`, `zram_io_bench.c` and `zram_io_bench.sh`.
