@@ -1847,3 +1847,34 @@ itself is needed to identify the cause. The installer sets
   during validation. The T227U game result applies to its own
   build. The T225 still needs boot, radio, cycling, and workload
   checks. T227U physical opt-in peaks remain unresolved.
+
+## 2026-12-26 · SM-T225 LZ4 v1.12.0 build #5
+
+- User requested a GitHub kernel release for each supported device after
+  approving the T227U #66 ZRAM checks. Ported the same runtime LZ4 codec
+  and EROFS in-place margin via source `f04808394` on
+  `codex/t225-kernel-bringup`, cherry-picked from `8ca1c9040`.
+  `git show --format= --unified=0 f04808394` records exact line changes.
+- Full kernel and module targets completed in
+  `/home/legit-su/t225-public-repro-build` using Android Clang 11.0.1.
+  Config SHA-256 `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`
+  and release string `4.19.191-28847731-abT225XXSBEYE4` were preserved.
+  Build command and logs under `/home/legit-su/grabbag-lz4-release-qa/`.
+- The T225 vendor gate verified 481 kernel and 42 peer exports, using
+  the WMT providers from the extracted SM-T225N MWD EYE4 firmware after
+  verifying its 523-entry CRC list was identical to the T225 expectation
+  file. Native `__check_object_size` matched `0x88db9f48`. The T225
+  installer still rejects SM-T225N. A matching CRC map alone does not
+  verify its DTB or flash compatibility.
+- All 14 LZ4 export CRCs matched the pre-upgrade values. ARM64 fixtures
+  decoded old and new blocks, including partial and in-place reads and
+  16 and 64 KiB dictionaries. Stock, captured, and Magisk boot replays
+  passed, including the bundled cpio dispatch. T227U and T225N inputs
+  aborted before writes. Model-specific DTB and Manager 33457 came from
+  build #4; relative to that ZIP only the kernel and label differ.
+- `E:/T225-5.zip` SHA-256
+  `3edfa905efa538efdc78337c55d8a792b5eae9c38f52fe3b526c7e173c1f6be5`.
+  Image.gz SHA-256
+  `48f41f2b23f9ca36f1ceff024b44a99e4da23a5f62d352c29b922f456a646a0e`.
+  Release tag `grabbag-t225-build5`. Host verification complete.
+  Live T225 boot, radio, and ZRAM validation pending.

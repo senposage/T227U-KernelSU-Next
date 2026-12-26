@@ -27,3 +27,10 @@ Boot and radio checks beyond the installer report remain open.
 Build #4 is the companion SSPM alignment prerelease. The captured-ramdisk
 installer replay and T225 vendor CRC gate passed. Live boot, radio and
 physical OPP checks are pending. See the latest build ledger entry.
+
+### LZ4 v1.12.0 build #5
+
+Use `E:/T225-5.zip` on SM-T225 with base `T225XXSBEYE4`.
+The separate configuration, CRC gate, and installer replay passed.
+First device test should confirm boot, Wi-Fi, Bluetooth, and ZRAM
+read/write with the existing KA configuration. See the build ledger.
