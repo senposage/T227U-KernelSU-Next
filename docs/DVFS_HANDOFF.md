@@ -231,3 +231,11 @@ dictionary. KA's 16,235-byte live dictionary remained active. The stock
 FPSGO module's XGF warnings match prior boots. The user shelved the
 `up_param` artwork change. Matched #64/#66 workload measurements remain
 open. See the runtime log.
+
+### GrabBag LZ4 device release builds
+
+T227U #66 rebuilt to the exact tested raw image. SM-T225 #5 uses
+the separate T225 branch and CRC gate. SM-T220 #1 uses the Wi-Fi
+configuration and preserves the boot DTB. The T225 and T220 completed
+host verification and still need their first device boot on these
+ZIPs. See both branches' build ledgers for artifacts and checks.

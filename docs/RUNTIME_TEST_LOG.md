@@ -1380,3 +1380,23 @@ does not compare against #64. The temporary devices were removed. KA's
 active swap device and 16,235-byte dictionary remained in place.
 Raw results and fixture source are in `/home/legit-su/t227u-lz4-v112-qa/`
 under `live-zram-bench.log`, `zram_io_bench.c` and `zram_io_bench.sh`.
+
+### Build #64 repeat of the #66 compression benchmark
+
+At the user's request, reran the same AArch64 binary, synthetic 32 MiB
+corpus, dictionary and alternating run order after the user returned
+the same T227U to #64. ADB confirmed #64 and completed boot before
+starting. The existing ZRAM swap had the same 2040 MiB size, LZ4
+selection and 16,235-byte dictionary during both builds' tests.
+
+| Mode | #64 median write | #66 median write | #64 median read | #66 median read |
+| --- | ---: | ---: | ---: | ---: |
+| No dictionary | 193.8 MiB/s | 212.2 MiB/s | 409.2 MiB/s | 429.2 MiB/s |
+| 16 KiB dictionary | 191.0 MiB/s | 188.8 MiB/s | 445.7 MiB/s | 465.9 MiB/s |
+
+All six #64 trials passed byte-for-byte readback with zero I/O errors,
+matching #66. Compressed and allocated byte counts matched exactly per
+mode across builds. Three runs per mode on each build had some timing
+outliers. The deltas describe this synthetic benchmark. The temporary
+device was removed after each run. Raw baseline is
+`/home/legit-su/t227u-lz4-v112-qa/live-zram-bench-64.log`.

@@ -1868,3 +1868,59 @@ Build #66 booted and passed in-kernel ZRAM block round trips with both
 dictionary settings. Seven vendor modules loaded and Wi-Fi associated.
 See the latest runtime log for swap counters and the historical FPSGO
 warning. Matched workload performance measurements are pending.
+
+## 2026-12-26 · SM-T227U build #66 release rebuild
+
+- User approved the #66 in-kernel compression benchmark and requested
+  releases for all available device targets. Merged the upstream T220
+  target from PR #2 in `ab8d7dbf8`. The only pre-existing kernel
+  paths touched by that merge are the MediaTek DTB list and
+  `scripts/setlocalversion`. The T227U release string was preserved.
+- Ran complete Kbuild kernel and module targets and forcibly relinked
+  with the #66 build number and timestamp in the existing output and
+  configuration. Clang 11.0.1 and the config SHA-256 ending `328b`
+  remained in use. Command and logs are in
+  `/home/legit-su/grabbag-lz4-release-qa/`.
+- The rebuilt kernel passed the 203-entry vendor CRC gate and the
+  separate live module import check. Its decompressed `Image.gz` payload
+  was byte-identical to the hardware-tested #66 payload, with SHA-256
+  `27c8c86543b4851dc6688609c7ac34101b4d104c0b82e8cc1aa5682ce9147202`.
+  Release `grabbag-t227u-build66` uses the exact earlier `T227-66.zip`,
+  including its validated installer and bundled Manager 33457.
+
+## 2026-12-26 · SM-T220 Wi-Fi LZ4 v1.12.0 build #1
+
+- The user requested builds and GitHub releases for all supported
+  devices after validating LZ4 on the T227U. PR #2 adds the T220
+  (`gta7litewifi`) configuration, vendor gate and AnyKernel installer.
+  It was merged on `codex/t227u-kernel-bringup` in `ab8d7dbf8`.
+  Its LZ4 codec changes are in `8ca1c9040`.
+- Built via `tools/t220/build_t220.sh` with Android Clang 11.0.1,
+  `JOBS=5`, separate output `/home/legit-su/t220-public-repro-build`,
+  and `configs/t220-r9.config`. Final config SHA-256
+  `7ee9df84caa1f32574c097bb01b659677453b76264410ffbbd99085e39804457`.
+  The kernel release is `4.19.191-28847731-abT220XXSAEYE4`.
+  KernelSU, SUSFS and Reflex are enabled. Cellular modem symbols
+  checked by the T220 CI are disabled.
+- The 203-entry CRC gate passed. The T220-specific map verified all
+  474 stock kernel imports, with zero missing and zero mismatched
+  entries. All 14 LZ4 export CRCs match the baseline. ARM64 compatibility
+  passed for old and new blocks, including 16 and 64 KiB dictionaries.
+- The release ZIP uses the T220 installer and existing pinned AnyKernel
+  tools, with one Manager 33457. Only its kernel image and installer
+  script differ from the packaging base, and the DTB is omitted so
+  recovery keeps the boot image's DTB. The packaging script initially
+  expected a 30 MiB kernel. It now verifies the ARM64 Image marker and
+  compares the full gate output.
+- File-backed recovery replay tested stock, captured, and Magisk
+  ramdisks with the compiled T220 DTB as a fixture. The installer
+  preserved that DTB byte for byte and dispatched both cpio operations
+  to its bundled path. The T225 and T227U codenames were rejected
+  before boot and vendor file changes. The physical T220 has yet to
+  flash this build. Logs are in
+  `/home/legit-su/grabbag-lz4-release-qa/`.
+- `E:/T220-1.zip` SHA-256
+  `2df008abcbcdb24bd7c92f6a0cd631af4589a48a454af6c59333607ed3c2d151`.
+  Image.gz SHA-256
+  `d2bfb05771bcf5bac816089328884b2b0feb453d9dacf9e3f99b5752cff94dd8`.
+  Release tag `grabbag-t220-build1`.
