@@ -508,6 +508,26 @@ int LZ4_compress_fast_continue(LZ4_stream_t *streamPtr, const char *src,
 	char *dst, int srcSize, int maxDstSize, int acceleration);
 
 /**
+ * LZ4_compress_fast_usingDict() - Compress one independent block with a dictionary
+ * @source: source address
+ * @dest: destination address
+ * @inputSize: input size in bytes, at most 64 KiB
+ * @maxOutputSize: available bytes at @dest
+ * @workspace: private stream, zeroed or reset before first use
+ * @dictionary: separate read-only stream initialized by LZ4_loadDict()
+ *
+ * Reuses the working hash table across blocks, without copying the dictionary
+ * table or keeping references to the previous input. A sample with no
+ * dictionary hits uses the plain compressor, so sparse matches may be
+ * skipped. Dictionary bytes must remain readable throughout the call.
+ *
+ * Return: compressed size in bytes, or zero on failure.
+ */
+int LZ4_compress_fast_usingDict(const char *source, char *dest, int inputSize,
+				int maxOutputSize, LZ4_stream_t *workspace,
+				const LZ4_stream_t *dictionary);
+
+/**
  * LZ4_setStreamDecode() - Instruct where to find dictionary
  * @LZ4_streamDecode: the 'LZ4_streamDecode_t' structure
  * @dictionary: dictionary to use

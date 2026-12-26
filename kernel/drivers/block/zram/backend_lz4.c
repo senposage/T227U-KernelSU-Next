@@ -3,7 +3,6 @@
 #include <linux/err.h>
 #include <linux/lz4.h>
 #include <linux/mm.h>
-#include <linux/string.h>
 #include <linux/vmalloc.h>
 
 #include "backend_lz4.h"
@@ -30,7 +29,7 @@ static void lz4_release_params(struct zcomp_params *params)
 
 static void *lz4_create_ctx(const char *name)
 {
-	void *workspace = vmalloc(LZ4_MEM_COMPRESS);
+	void *workspace = vzalloc(LZ4_MEM_COMPRESS);
 
 	return workspace ? workspace : ERR_PTR(-ENOMEM);
 }
@@ -45,14 +44,11 @@ static int lz4_compress(const struct zcomp_params *params, void *workspace,
 {
 	int len;
 
-	if (params->dict_stream) {
-		/* Each compressed page starts with the same dictionary state. */
-		memcpy(workspace, params->dict_stream, sizeof(LZ4_stream_t));
-		len = LZ4_compress_fast_continue(workspace, src, dst, PAGE_SIZE,
-						 *dst_len, LZ4_ACCELERATION_DEFAULT);
-	} else {
+	if (params->dict_stream)
+		len = LZ4_compress_fast_usingDict(src, dst, PAGE_SIZE, *dst_len,
+						 workspace, params->dict_stream);
+	else
 		len = LZ4_compress_default(src, dst, PAGE_SIZE, *dst_len, workspace);
-	}
 
 	if (!len)
 		return -EINVAL;
