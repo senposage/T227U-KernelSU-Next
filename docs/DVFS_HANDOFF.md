@@ -215,3 +215,13 @@ The trace verified three formerly failing one-step readbacks
 settled to the exact target. Stock rails and the original clock
 ceiling were restored. Suspend/resume and KA UI persistence are
 still open. See the 2026-12-01 runtime log.
+
+### T227U LZ4 v1.12.0 build #66
+
+Local candidate `E:/T227-66.zip` uses source `8ca1c9040`.
+The linked kernel, codec compatibility, vendor gate, module imports and
+host repack passed. Confirm the tablet boots, then verify swap reads and
+writes at the user's existing ZRAM settings with dictionary off and with
+the same trained dictionary used on #64. Use matching workloads and watch
+ZRAM I/O errors and compressed size before carrying the port to T225.
+See the build ledger for hashes.

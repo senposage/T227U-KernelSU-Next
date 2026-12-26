@@ -1806,3 +1806,60 @@ uses the tested artifact without a rebuild.
 the old one-step transient and successfully waited for exact readback.
 Suspend/resume and KA UI persistence are still unverified for this
 candidate. See the 2026-12-01 runtime log for the physical trace.
+
+## 2026-12-26 · T227U LZ4 v1.12.0 test build #66
+
+- The user requested an upgrade to upstream LZ4 v1.12.0 for ZRAM.
+  Source commit `8ca1c90400ed4c13eb0313fb23830f726c022757` on
+  `codex/t227u-kernel-bringup` pins upstream
+  `36f36d0f3e59668936da3d2b3a48e85cd1613062`. Use
+  `git show --format= --unified=0 8ca1c9040` for exact file and line changes.
+- `kernel/lib/lz4/v1.12.0/` includes the upstream raw-block C library,
+  header and license. The library and header use kernel types and limits
+  under `__KERNEL__`. `lz4_v112_kernel.h` adapts memory operations,
+  inlining and visibility. The runtime wrappers in `lz4_compress.c`
+  and `lz4_decompress.c` preserve existing caller signatures and buffers.
+  The early boot inclusion in `decompress_unlz4.c` points to the original
+  decoder in `lz4_decompress_boot.c`. LZ4HC remains on the existing source.
+- The ZRAM callbacks still use a per-CPU caller-owned workspace, initialized
+  before I/O, with a copy of the immutable dictionary state per write.
+  Decode still checks for a full page and requires no allocation or stream
+  acquisition. Crypto LZ4, IncFS, SquashFS and runtime initramfs keep the
+  existing bounded decoder calls. F2FS keeps its output capacity and raw
+  block format. EROFS uses the new `(inlen >> 8) + 65` overlap margin
+  before choosing its existing scratch copy fallback.
+- Initial direct compilation exposed the Linux `noinline` macro collision,
+  unavailable userspace limits under Kbuild and the extra acceleration
+  argument on the upstream bounded compressor. The final wrappers compiled
+  with the existing ARM64 Kbuild flags and warnings enabled. Initial #65
+  was withdrawn after checking the EROFS overlap caller. #66 includes its
+  margin correction and the updated in-place partial decoder fixture.
+- Build used Android Clang 11.0.1 and existing output
+  `/home/legit-su/t227u-public-repro-build`, preserving .config SHA-256
+  `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+  Exact command, inputs and logs are in
+  `/home/legit-su/t227u-lz4-v112-qa/` in `build.log`,
+  `roundtrip-final.log`, `crc-final.log`, `imports-final.log` and
+  `package-final.log`.
+- ARM64 round trips passed in all four old/new encoder and decoder
+  combinations. Each used 1,024 plain pages including partial and eligible
+  in-place reads, plus 192 dictionary-backed pages with 16 and 64 KiB
+  dictionaries. An ARM64 userspace fixture linked against the real ZRAM
+  backend and codec objects passed full-page round trips and truncated block
+  rejection on the T227U. That fixture substitutes host memory allocation
+  for the kernel allocator. Kernel scheduling and swap are outside the fixture.
+- All 14 LZ4 export CRCs stayed identical. T227U vendor gate applied and
+  verified 203 CRCs. All kernel and peer imports from the seven live
+  connectivity and FM modules matched. Captured boot repack preserved the
+  ramdisk and bundled DTB byte for byte. ZIP integrity and pinned BusyBox
+  installer checks passed. The #64 ZIP supplied the installer and Manager.
+- Local flash candidate `E:/T227-66.zip`, SHA-256
+  `94ccef641cf1dcbd138e3c5aedaa07990a0045c356fe4591276fbf845dbe5b71`.
+  Image.gz SHA-256
+  `30d420f3fabbafb43f898f7494cc8378a45a28bcbcf4236f35fd00fd42584248`.
+  Boot and in-kernel ZRAM runtime verification are pending. The T225 port
+  follows T227U validation using the separate T225 build and CRC gate.
+- Additional linked-code coverage in `stream-check.log` passed bounded
+  destination compression, separated streaming decode, contiguous fast
+  streaming decode and the legacy prefix entry point. Native userspace
+  timings are recorded in the runtime log and are exploratory.

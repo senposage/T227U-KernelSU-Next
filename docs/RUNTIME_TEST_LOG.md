@@ -1302,3 +1302,30 @@ remains unverified.
   Suspend/resume and KA UI persistence were outside this run.
   Raw capture: t227u-rail64-repeat-20261201-200017.log in the
   Windows workspace.
+
+## 2026-12-26 · T227U native LZ4 codec check before build #66 flash
+
+The tablet booted #64 throughout this pass. The candidate #66 runtime
+codec was linked into a standalone ARM64 fixture with the actual ZRAM
+backend object. It passed page round trips and truncated block rejection
+with dictionaries of 0, 16 and 64 KiB. The installed ZRAM used LZ4 with a
+2,139,095,040 byte disk and a 16,235 byte dictionary. No swap settings were
+changed during this check.
+
+The timing fixture used a repeatable 32-page synthetic corpus and
+alternated the baseline and candidate on CPU 7. The first pair was
+excluded from the five reported pairs. Median per-page times were:
+
+| Dictionary | Baseline encode | v1.12 encode | Baseline decode | v1.12 decode |
+| --- | ---: | ---: | ---: | ---: |
+| Off | 101.3 µs | 48.0 µs | 9.2 µs | 5.1 µs |
+| 16 KiB | 164.8 µs | 88.4 µs | 28.3 µs | 10.5 µs |
+| 64 KiB | 179.8 µs | 102.6 µs | 13.1 µs | 5.2 µs |
+
+The 16 KiB dictionary output was 43,741 bytes over 32 pages for both.
+The other modes changed by less than 0.04% in size. Run times varied
+substantially under the active frequency policy and tablet load. These
+figures are for synthetic userspace page loops. An in-kernel workload
+comparison requires the flash and equivalent conditions on each build.
+Raw output is in
+`/home/legit-su/t227u-lz4-v112-qa/native-bench.log`.
