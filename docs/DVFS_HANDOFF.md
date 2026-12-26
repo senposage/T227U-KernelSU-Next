@@ -268,3 +268,6 @@ their host codec, vendor CRC and installer gates. After testers flash
 their model ZIP, confirm boot and connectivity, then check isolated ZRAM
 readback with a dictionary loaded before setting disksize. Build IDs,
 source commits, checksums and evidence paths are in the build ledger.
+
+The user requires one release tag and one GitHub release per rollout.
+The shared `grabbag-22x-20261226` release carries all three ZIPs.

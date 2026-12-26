@@ -2008,21 +2008,18 @@ code rationale and exact diff, and the runtime log for held-out results.
   the exact booted and benchmarked `E:/T227-70.zip`.
   ZIP SHA-256 `0d2e6723b9592281d760598b827f32b289ef749e3a76d4f07596ac5ebbdece72`.
   Image.gz SHA-256 `05c22ae8db15b0d09dbd837d14edd374adef0d5186e1ae59673a202cb329527d`.
-  Tag `grabbag-t227u-build70`.
 - **SM-T225 #6**. Base `4.19.191-28847731-abT225XXSBEYE4`.
   All 481 kernel and 42 peer exports passed the model gate. The native
   `__check_object_size` CRC was `0x88db9f48`. The previous ZIP supplied
   the installer and DTB. The T225 branch ledger has the replay details.
   `E:/T225-6.zip` SHA-256 `5d9c7f9aff7b200822503ca3a5e26f144dc05425db55601d5d80f00af260ea52`.
   Image.gz SHA-256 `c999795678b078f1eb97b8ed598d789f30770821e4bc659aac67c7e647e36ec5`.
-  Tag `grabbag-t225-build6`.
 - **SM-T220 #2**. Base `4.19.191-28847731-abT220XXSAEYE4`.
   The 203 overrides applied, and all 474 stock kernel imports matched.
   The previous T220 ZIP supplied the installer, which preserves the
   existing DTB. `E:/T220-2.zip` SHA-256
   `a803c1fb87f24344bf572243dd0bac1326e1f2b9ee00f7c346bfd709bd006713`.
   Image.gz SHA-256 `42b7d8f65ad946f4473300644e927ad0f16ba007ed075f0e8d681a4306296aae`.
-  Tag `grabbag-t220-build2`.
 - New ZIPs differed from their predecessors only in compressed image and
   display label. Both passed stock and captured/compressed ramdisk replay
   using pinned BusyBox in the presence of a competing cpio. Preserved init,
@@ -2031,3 +2028,8 @@ code rationale and exact diff, and the runtime log for held-out results.
 - Raw logs, release notes and checksum manifests are in
   `/home/legit-su/grabbag-dict70-release-qa/`. T225 and T220 remain test
   candidates pending device boot, connectivity and live ZRAM readback.
+
+Publish the rollout as one GitHub prerelease under `grabbag-22x-20261226`
+with the three model ZIPs and one checksum manifest. This replaces
+the three per-model release entries and tags originally created for
+this rollout. The ZIP bytes and build source commits are unchanged.

@@ -37,5 +37,6 @@
   compile, and test-harness checks cannot establish a physical clock. Label
   a build awaiting such testing as a test candidate.
 
-- Use GrabBag 22X and `grabbag-22x-*` tags for shared releases. Use
-  model-specific tags for kernel releases.
+- Publish one GitHub release with one `grabbag-22x-*` tag for each
+  GrabBag 22X rollout. Attach the model-specific ZIPs to that release.
+  Record each model’s exact source commit in the notes and ledger.
