@@ -1329,3 +1329,30 @@ figures are for synthetic userspace page loops. An in-kernel workload
 comparison requires the flash and equivalent conditions on each build.
 Raw output is in
 `/home/legit-su/t227u-lz4-v112-qa/native-bench.log`.
+
+## 2026-12-26 · T227U build #66 live validation
+
+- The user flashed `E:/T227-66.zip` (source `8ca1c9040`) and reported
+  boot success. ADB confirmed `#66` and `sys.boot_completed=1`. The user
+  shelved the `up_param` artwork change.
+- The existing KA-managed `zram0` activated as 2040 MiB LZ4 swap with a
+  16,235-byte dictionary. Over the observation window, counters increased
+  from 2248 to 3099 swap-ins and 30368 to 37465 swap-outs. Failed read,
+  failed write and invalid I/O counters were zero.
+- A temporary 8 MiB ZRAM block device processed the same 1024 synthetic
+  4 KiB pages twice, with the dictionary disabled and with a separate
+  16 KiB synthetic dictionary. Buffered writes were flushed before
+  reading back through the block device. Both readbacks matched the
+  input SHA-256 `87da0eb4806e40b0060cf7a3dd77ca26828b57cdf47f6c1e4d55ed8f5c540b52`
+  and both device I/O counters were all zero. The block stats recorded
+  8192 sectors written and 8672 read in each trial, including read-ahead.
+  Both temporary instances were removed and the KA dictionary and swap
+  settings remained active. Transcript is
+  `/home/legit-su/t227u-lz4-v112-qa/live-zram-roundtrip.log`.
+- Wi-Fi was associated and all seven expected connectivity and FM
+  modules were loaded. Bluetooth connection testing was outside this
+  run. The eight unresolved stock `fpsgo.ko` XGF functions match the
+  previously documented #25 observation. In-tree FPSGO reported enabled.
+- This verifies boot and ZRAM data integrity. The synthetic dictionary
+  test checks correctness only. A matched #64 and #66 workload comparison
+  remains necessary to quantify swap performance.

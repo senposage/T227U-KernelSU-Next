@@ -1863,3 +1863,8 @@ candidate. See the 2026-12-01 runtime log for the physical trace.
   destination compression, separated streaming decode, contiguous fast
   streaming decode and the legacy prefix entry point. Native userspace
   timings are recorded in the runtime log and are exploratory.
+
+Build #66 booted and passed in-kernel ZRAM block round trips with both
+dictionary settings. Seven vendor modules loaded and Wi-Fi associated.
+See the latest runtime log for swap counters and the historical FPSGO
+warning. Matched workload performance measurements are pending.

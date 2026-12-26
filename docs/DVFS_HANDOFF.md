@@ -225,3 +225,9 @@ writes at the user's existing ZRAM settings with dictionary off and with
 the same trained dictionary used on #64. Use matching workloads and watch
 ZRAM I/O errors and compressed size before carrying the port to T225.
 See the build ledger for hashes.
+
+#66 booted and passed the live ZRAM round trip with and without a
+dictionary. KA's 16,235-byte live dictionary remained active. The stock
+FPSGO module's XGF warnings match prior boots. The user shelved the
+`up_param` artwork change. Matched #64/#66 workload measurements remain
+open. See the runtime log.
