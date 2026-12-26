@@ -191,10 +191,14 @@ else
 	exit 1
 fi
 
-# localversion* files in the build and source directory
-res="$(collect_files localversion*)"
-if test ! "$srctree" -ef .; then
-	res="$res$(collect_files "$srctree"/localversion*)"
+# localversion* files in the build and source directory (skipped when a
+# target config sets CONFIG_LOCALVERSION explicitly, e.g. SM-T220).
+res=""
+if test -z "$CONFIG_LOCALVERSION"; then
+	res="$(collect_files localversion*)"
+	if test ! "$srctree" -ef .; then
+		res="$res$(collect_files "$srctree"/localversion*)"
+	fi
 fi
 
 # CONFIG_LOCALVERSION and LOCALVERSION (if set)
