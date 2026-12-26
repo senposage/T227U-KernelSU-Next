@@ -1917,6 +1917,7 @@ The existing host and KA trainer defaults remain 16 KiB.
   `5d9c7f9aff7b200822503ca3a5e26f144dc05425db55601d5d80f00af260ea52`.
   `Image.gz` SHA-256
   `c999795678b078f1eb97b8ed598d789f30770821e4bc659aac67c7e647e36ec5`.
-  Prerelease tag `grabbag-t225-build6`. Host logs are under
+  Published with the other models under `grabbag-22x-20261226`.
+  Host logs are under
   `/home/legit-su/grabbag-dict70-release-qa/`. Target boot, Wi-Fi,
   Bluetooth and live ZRAM readback remain pending.
