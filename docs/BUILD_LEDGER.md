@@ -1878,3 +1878,45 @@ itself is needed to identify the cause. The installer sets
   `48f41f2b23f9ca36f1ceff024b44a99e4da23a5f62d352c29b922f456a646a0e`.
   Release tag `grabbag-t225-build5`. Host verification complete.
   Live T225 boot, radio, and ZRAM validation pending.
+
+## 2026-12-26 · SM-T225 #6 shared LZ4 dictionary update
+
+The user requested one shared implementation across T227U, T225 and
+T220, with 16 KiB retained as the dictionary trainer default. T225 uses
+the exact three-file diff from T227U #70, cherry-picked with provenance
+as `c92a0c402c4f18b5509ff309ee31a832741fc98a` on
+`codex/t225-kernel-bringup`. See `git show --format= --unified=0 c92a0c402`
+for exact changed lines. The changes in `backend_lz4.c`, `linux/lz4.h`
+and `lz4_compress.c` avoid copying the prepared dictionary table per page
+and use plain compression when sampled positions find no exact match.
+All three files matched the T227U and T220 sources byte-for-byte.
+The existing host and KA trainer defaults remain 16 KiB.
+
+- Full kernel and module build #6 used Android Clang 11.0.1 (r383902)
+  and the existing `/home/legit-su/t225-public-repro-build` directory.
+  The unchanged config SHA-256 was
+  `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+  The base is `4.19.191-28847731-abT225XXSBEYE4`.
+- The T225 CRC gate checked 481 kernel exports and 42 peer exports
+  with the exact existing 523-entry EYE4 reference. It patched 207 CRC
+  entries and the second pass found zero remaining mismatches.
+  Native `__check_object_size` remained `0x88db9f48`.
+- All 14 existing LZ4 export CRCs matched. The new entry point exported
+  `0x3890ccde`. ARM64 tests checked old/new codec interoperability
+  with 1,024 plain and 192 dictionary pages per pairing. Calling the
+  compiled ZRAM backend with dictionaries disabled, with zero coverage,
+  and with coverage passed full readback and dictionary immutability.
+  Each case passed after 16,384 timed compression calls and matched the
+  T227U #70 harness output.
+- Replaced compressed kernel payload and display string in the existing
+  T225 #5 ZIP. Archive contents were otherwise byte-identical, including
+  the DTB, pinned BusyBox, MagiskBoot and single 33457 manager. Replay
+  passed on stock and captured/compressed ramdisks with competing cpio
+  first in PATH. T227U and T225N were rejected before writes.
+- `E:/T225-6.zip` SHA-256
+  `5d9c7f9aff7b200822503ca3a5e26f144dc05425db55601d5d80f00af260ea52`.
+  `Image.gz` SHA-256
+  `c999795678b078f1eb97b8ed598d789f30770821e4bc659aac67c7e647e36ec5`.
+  Prerelease tag `grabbag-t225-build6`. Host logs are under
+  `/home/legit-su/grabbag-dict70-release-qa/`. Target boot, Wi-Fi,
+  Bluetooth and live ZRAM readback remain pending.
