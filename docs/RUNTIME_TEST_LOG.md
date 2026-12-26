@@ -1400,3 +1400,32 @@ mode across builds. Three runs per mode on each build had some timing
 outliers. The deltas describe this synthetic benchmark. The temporary
 device was removed after each run. Raw baseline is
 `/home/legit-su/t227u-lz4-v112-qa/live-zram-bench-64.log`.
+
+### Build #66 ZRAM dictionary with zero coverage
+
+After the user booted back to #66, measured the cost of keeping a
+dictionary loaded when it cannot match the workload. The synthetic
+32 MiB corpus uses bytes with the high bit set. Every byte in the
+16 KiB dictionary has the high bit clear. A dictionary match is
+therefore impossible. The data is identical between the two modes.
+
+The first pass used elapsed time shortly after boot and varied widely.
+A second pass pinned the benchmark to logical CPU 7 and used thread
+CPU time, including time spent in the kernel, for O_DIRECT writes and
+reads. Four trials per mode used fresh temporary ZRAM devices. CPU
+frequency was left under the device's normal policy.
+
+| Dictionary | Median write per CPU second | Median read per CPU second | Compressed |
+| --- | ---: | ---: | ---: |
+| Off | 102.6 MiB/s | 240.2 MiB/s | 21.59 MiB |
+| On (zero coverage) | 66.4 MiB/s | 243.6 MiB/s | 21.59 MiB |
+
+All eight rerun trials passed byte-for-byte readback with zero I/O errors.
+Compressed and allocated bytes matched exactly. With no matches, median
+write throughput per CPU second fell about 35% on this test. Read rates
+were similar. This fixture shows the cost of a loaded dictionary with
+zero matches and does not predict results for a trained dictionary on
+an actual workload. The temporary devices were removed. The benchmark
+did not change KA's active swap configuration. Log and fixture are in
+`/home/legit-su/t227u-lz4-v112-qa/` under
+`live-zram-no-coverage-cpu-66.log` and `zram_no_coverage_cpu.c`.
