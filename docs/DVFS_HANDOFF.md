@@ -271,3 +271,12 @@ source commits, checksums and evidence paths are in the build ledger.
 
 The user requires one release tag and one GitHub release per rollout.
 The shared `grabbag-22x-20261226` release carries all three ZIPs.
+
+## Integration branch
+
+Start ongoing GrabBag work on `main`. The branch was fast-forwarded
+from `41764aea9` to the shared release tree `3b5d0cafd` before this
+documentation update. The released T225 #6 source remains pinned at
+`c92a0c402c4f18b5509ff309ee31a832741fc98a`. Its separate build tree
+preserves the released CPU policy and vendor ABI. The verified images
+and release tag remain unchanged.

@@ -1,12 +1,16 @@
 # grabbag
 
-grabbag is a custom Android 4.19 kernel for the Samsung Galaxy Tab A7 Lite
-LTE (`SM-T227U`, `gta7lite`). It combines upstream backports with fixes
-for this device and targets the T227U vendor ABI and
-`gta7lite_00_defconfig`.
+GrabBag is a custom Android 4.19 kernel for the Samsung Galaxy Tab A7 Lite.
+The project develops on `main` and publishes all model ZIPs together on the
+[Releases](../../releases) page.
 
-Prebuilt artifacts are deliberately not committed here. Flashable packages are
-published on the [Releases](../../releases) page.
+| Model | Base firmware | Build source for the current release |
+| --- | --- | --- |
+| SM-T227U | `T227USQSCEYE2` | `main`, [T227U build instructions](#build-configuration) |
+| SM-T220 | `T220XXSAEYE4` | `main`, [T220 build script](tools/t220/build_t220.sh) |
+| SM-T225 | `T225XXSBEYE4` | [Pinned T225 source and build script](../../tree/c92a0c402c4f18b5509ff309ee31a832741fc98a/tools/t225) |
+
+Prebuilt artifacts live in the release. Use the ZIP for your exact model.
 
 ## Included work
 

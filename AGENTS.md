@@ -13,6 +13,9 @@
   then verify the current branch and worktree status before editing.
 - Distinguish source conclusions, host checks, and live hardware results.
   Record unresolved questions and the next falsifiable test.
+- Use `main` as the ongoing integration branch. Start new work from it.
+  Check the release ledger for the exact source revision of each model.
+
 - Keep the known working build directories and configs unless a change is
   needed and documented. Use the model-specific vendor CRC gate before
   packaging a flashable kernel. Use the device's hardware measurements as
