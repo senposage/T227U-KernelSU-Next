@@ -1975,3 +1975,59 @@ The identical covered-corpus test measured 11,584,397 compressed bytes
 on #70 versus 11,519,261 on #66, a 0.57% increase. All readbacks and I/O
 checks passed. See the runtime log for exact allocated size and timing
 limitations.
+
+## 2026-12-26 · GrabBag #70 dictionary update for SM-T227U, SM-T225 and SM-T220
+
+The user requested the same implementation with three build targets
+and a 16 KiB trainer default. The T227U and T220 builds use
+`5609a8f5f1bcc502774038a8be481c3aaa5b6282` on
+`codex/t227u-kernel-bringup`, containing codec diff `b3089bb6a`;
+the T225 branch uses the identical diff as
+`c92a0c402c4f18b5509ff309ee31a832741fc98a`. The three changed files
+matched byte-for-byte across the targets. The existing trainer and KA
+both still default to 16 KiB. See the #70 source entry above for the
+code rationale and exact diff, and the runtime log for held-out results.
+
+- Full kernel and module targets used Android Clang 11.0.1 (r383902)
+  and the existing `/home/legit-su/<model>-public-repro-build` dirs.
+  T227U and T225 retained config SHA-256
+  `4085b2da0ef7e7f3a9426dab08bbf83cfb3eb4e4c279836a9ef3e5143ece328b`.
+  T220 retained
+  `7ee9df84caa1f32574c097bb01b659677453b76264410ffbbd99085e39804457`.
+- All three passed 1,024 plain and 192 dictionary roundtrips per
+  old/new codec pairing and preserved the 14 existing LZ4 export CRCs.
+  The new dictionary entry point exported `0x3890ccde`. The compiled
+  ZRAM backend harness exercised no dictionary, zero coverage and
+  covered input. Each build matched the #70 payload and raw page totals,
+  preserved the prepared dictionary byte-for-byte, and passed readback
+  after 16,384 timed compression calls in each mode.
+- **SM-T227U #70**. Base `4.19.191-28847731-abT227USQSCEYE2`.
+  The full build relinked with the original #70 metadata and produced
+  the same raw image bytes after the 203-export gate. Import checks
+  passed for all seven real connectivity/FM vendor modules. Release uses
+  the exact booted and benchmarked `E:/T227-70.zip`.
+  ZIP SHA-256 `0d2e6723b9592281d760598b827f32b289ef749e3a76d4f07596ac5ebbdece72`.
+  Image.gz SHA-256 `05c22ae8db15b0d09dbd837d14edd374adef0d5186e1ae59673a202cb329527d`.
+  Tag `grabbag-t227u-build70`.
+- **SM-T225 #6**. Base `4.19.191-28847731-abT225XXSBEYE4`.
+  All 481 kernel and 42 peer exports passed the model gate. The native
+  `__check_object_size` CRC was `0x88db9f48`. The previous ZIP supplied
+  the installer and DTB. The T225 branch ledger has the replay details.
+  `E:/T225-6.zip` SHA-256 `5d9c7f9aff7b200822503ca3a5e26f144dc05425db55601d5d80f00af260ea52`.
+  Image.gz SHA-256 `c999795678b078f1eb97b8ed598d789f30770821e4bc659aac67c7e647e36ec5`.
+  Tag `grabbag-t225-build6`.
+- **SM-T220 #2**. Base `4.19.191-28847731-abT220XXSAEYE4`.
+  The 203 overrides applied, and all 474 stock kernel imports matched.
+  The previous T220 ZIP supplied the installer, which preserves the
+  existing DTB. `E:/T220-2.zip` SHA-256
+  `a803c1fb87f24344bf572243dd0bac1326e1f2b9ee00f7c346bfd709bd006713`.
+  Image.gz SHA-256 `42b7d8f65ad946f4473300644e927ad0f16ba007ed075f0e8d681a4306296aae`.
+  Tag `grabbag-t220-build2`.
+- New ZIPs differed from their predecessors only in compressed image and
+  display label. Both passed stock and captured/compressed ramdisk replay
+  using pinned BusyBox in the presence of a competing cpio. Preserved init,
+  DTB routing, RamPlus behavior and one Manager 33457 APK were checked.
+  Wrong-model replays aborted before writes.
+- Raw logs, release notes and checksum manifests are in
+  `/home/legit-su/grabbag-dict70-release-qa/`. T225 and T220 remain test
+  candidates pending device boot, connectivity and live ZRAM readback.

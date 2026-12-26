@@ -258,3 +258,13 @@ The original covered synthetic workload passed on #70. The compressed
 payload with a dictionary grew by 0.57%, or 65,136 bytes from 32 MiB of
 input. Dictionary-off sizes matched. Actual workload data remains
 outside this benchmark.
+
+## 2026-12-26 · Shared dictionary build checkpoint
+
+Retained the 16 KiB trainer default after the held-out live test and
+built the same #70 codec for all three targets in their existing configs
+and output trees. T227U #70 is device-tested. T225 #6 and T220 #2 passed
+their host codec, vendor CRC and installer gates. After testers flash
+their model ZIP, confirm boot and connectivity, then check isolated ZRAM
+readback with a dictionary loaded before setting disksize. Build IDs,
+source commits, checksums and evidence paths are in the build ledger.
