@@ -280,3 +280,10 @@ documentation update. The released T225 #6 source remains pinned at
 `c92a0c402c4f18b5509ff309ee31a832741fc98a`. Its separate build tree
 preserves the released CPU policy and vendor ABI. The verified images
 and release tag remain unchanged.
+
+## Shelved experiment: reusable CPU OC test bin
+
+The user requested a pause after the firmware investigation. The
+[findings and implementation plan](TODO.md#shelved-reusable-cpu-oc-test-bin)
+record the proposed boot-time slot 0 override, captured-boot header
+replay, and device checks. Resume only when requested.
